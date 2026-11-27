@@ -1,0 +1,60 @@
+# Dafny Formal Verification
+
+This project lays the groundwork for a multi-agent formal verification framework.
+Dafny and Z3 will verify programs against their specifications. Python will
+orchestrate the agents and fuzz compiled programs.
+
+The planned Translator will turn English requirements into Dafny code and
+specifications. The Prover will add invariants, assertions, and lemmas. The
+Corrector will repair code or proof annotations while preserving the original
+specifications. The framework will support a full pipeline from English
+requirements and a repair mode for existing Dafny code.
+
+The repository currently contains the package scaffold and development tools.
+
+## Set up Python
+
+From the repository root, create a virtual environment with Python 3.12 or later.
+The commands below use Python 3.12, which is also used in CI.
+
+### Windows (PowerShell)
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe scripts/check_environment.py
+.\.venv\Scripts\python.exe -m pytest
+```
+
+### Linux (Bash)
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -e ".[dev]"
+.venv/bin/python scripts/check_environment.py
+.venv/bin/python -m pytest
+```
+
+On Linux, install your distribution's Python virtual environment package if
+`venv` is unavailable. CI installs the package and runs pytest on Windows and
+Linux. The tests require no Dafny installation or API key.
+
+## Check Dafny
+
+For a consistent local version, download the platform archive from the
+[Dafny 4.11.0 release](https://github.com/dafny-lang/dafny/releases/tag/v4.11.0).
+Follow the [binary installation guide](https://dafny.org/latest/Installation)
+and add the extracted `dafny` directory to `PATH`. The archive includes a
+compatible Z3. Run `dafny --version` in a new terminal to check that it is
+available, then rerun the environment check above.
+
+The script prints the version of the Python interpreter running it and checks
+`dafny --version`. If Dafny is absent, the script reports it and exits
+successfully. If Dafny is present but the version check fails, the script
+reports the error and exits with status 1.
+
+## Future LLM configuration
+
+`.env.example` lists placeholders for future LLM configuration. The current
+scaffold needs no credentials and does not read an environment file. When this
+configuration is needed, use a local `.env` file, which Git ignores.

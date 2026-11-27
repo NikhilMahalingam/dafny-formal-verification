@@ -1,0 +1,34 @@
+# Virtual environments and Python caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Package builds and generated Dafny output
+build/
+dist/
+*.egg-info/
+generated/
+*-py/
+
+# Temporary files and editor settings
+tmp/
+*.tmp
+*.swp
+*~
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
