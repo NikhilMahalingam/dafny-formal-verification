@@ -10,8 +10,8 @@ Corrector will repair code or proof annotations while preserving the original
 specifications. The framework will support a full pipeline from English
 requirements and a repair mode for existing Dafny code.
 
-The repository contains the package scaffold, development tools, and a first
-verified Dafny benchmark.
+The repository contains the package scaffold, development tools, and verified
+Dafny benchmarks.
 
 ## Set up Python
 
@@ -54,16 +54,19 @@ The script prints the version of the Python interpreter running it and checks
 successfully. If Dafny is present but the version check fails, the script
 reports the error and exits with status 1.
 
-## Verify the first benchmark
+## Verify the benchmarks
 
-With Dafny on `PATH`, run this command from the repository root:
+With Dafny on `PATH`, run these commands from the repository root:
 
 ```sh
 dafny verify benchmarks/max_integer/verified.dfy
+dafny verify benchmarks/array_max/verified.dfy
+dafny verify benchmarks/linear_search/verified.dfy
 ```
 
-Dafny checks that the returned integer is at least as large as both inputs and
-equals one of them. See the [benchmark requirements](benchmarks/max_integer/requirements.md).
+Dafny checks the specifications for the maximum of two integers, the maximum
+of a nonempty array, and linear search. For the two array benchmarks, it also
+checks that array accesses stay within bounds and that the loops terminate.
 
 ## Future LLM configuration
 
