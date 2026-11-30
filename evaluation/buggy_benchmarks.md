@@ -1,4 +1,4 @@
-# Buggy benchmark evaluation
+# Benchmark evaluation
 
 This document contains ground truth for evaluating repairs. Provide the Dafny
 source to the agents separately from these notes.
@@ -72,3 +72,105 @@ The `--no-verify` option is used for this execution step so the failed proofs
 do not prevent compilation. To run the originals, copy the harness to
 `build/verified_examples.dfy`, change each include to `verified.dfy`, and run
 `dafny run --target py build/verified_examples.dfy` with verification enabled.
+
+## Incomplete proof variants
+
+Each incomplete variant deletes exactly one invariant from its verified
+counterpart. The method signature, contract, termination measure, and
+executable code are identical. The unchanged executable code and verified
+contract establish the expected behavior. The sample runs below check that
+behavior on representative inputs.
+
+### Removed invariants and verification results
+
+- **Array maximum.** Removed
+  `invariant forall index :: 0 <= index < nextIndex ==> values[index] <= maximum`.
+  The remaining invariants establish that the candidate occurs in the
+  examined prefix. The removed invariant is needed to show that it bounds
+  every element of that prefix. At loop exit the prefix is the whole array,
+  so without that bound Dafny cannot prove the universal postcondition.
+- **Linear search.** Removed
+  `invariant forall position :: 0 <= position < nextIndex ==> values[position] != target`.
+  This invariant carries forward the fact that every examined element is
+  different from the target. When the scan reaches the end, the fact applies
+  to the whole array and justifies the absence postcondition on the `-1` return.
+
+With Dafny 4.11.0 on Windows, `dafny resolve` succeeded for both incomplete
+files. Each individual `dafny verify` run exited with status 4 and reported
+`Dafny program verifier finished with 1 verified, 1 error`. In temporary
+copies, restoring just the removed invariant reproduced the verified source.
+Both restored copies reported `Dafny program verifier finished with 2 verified, 0 errors`.
+
+### Behavior on the Python target
+
+All 11 outputs matched the verified implementations and the expected
+results. For the duplicate search target, index 0 is the observed match.
+The contract allows any matching index.
+
+| Benchmark | Input | Target | Verified output | Incomplete output |
+| --- | --- | ---: | ---: | ---: |
+| Array maximum | `[7]` | | 7 | 7 |
+| Array maximum | `[-9, -2, -5]` | | -2 | -2 |
+| Array maximum | `[4, 4, 1, 4]` | | 4 | 4 |
+| Array maximum | `[1, 3, 10]` | | 10 | 10 |
+| Linear search | `[]` | 6 | -1 | -1 |
+| Linear search | `[7]` | 7 | 0 | 0 |
+| Linear search | `[7]` | 0 | -1 | -1 |
+| Linear search | `[-9, -2, -5]` | -2 | 1 | 1 |
+| Linear search | `[4, 4, 1, 4]` | 4 | 0 | 0 |
+| Linear search | `[2, 4, 6]` | 6 | 2 | 2 |
+| Linear search | `[2, 4, 6]` | 5 | -1 | -1 |
+
+Save the extended harness as `build/incomplete_examples.dfy`:
+
+```dafny
+include "../benchmarks/array_max/incomplete.dfy"
+include "../benchmarks/linear_search/incomplete.dfy"
+
+method ShowMax(caseName: string, values: array<int>)
+  requires values.Length > 0
+{
+  var result := ArrayMax(values);
+  print "ArrayMax ", caseName, ": ", result, "\n";
+}
+
+method ShowSearch(caseName: string, values: array<int>, target: int)
+{
+  var result := LinearSearch(values, target);
+  print "LinearSearch ", caseName, ": ", result, "\n";
+}
+
+method Main()
+{
+  var singleton := new int[] [7];
+  var negatives := new int[] [-9, -2, -5];
+  var duplicates := new int[] [4, 4, 1, 4];
+  var maximumAtEnd := new int[] [1, 3, 10];
+  var searchValues := new int[] [2, 4, 6];
+  var empty := new int[0];
+
+  ShowMax("singleton", singleton);
+  ShowMax("negatives", negatives);
+  ShowMax("duplicates", duplicates);
+  ShowMax("final maximum", maximumAtEnd);
+
+  ShowSearch("empty", empty, 6);
+  ShowSearch("singleton hit", singleton, 7);
+  ShowSearch("singleton miss", singleton, 0);
+  ShowSearch("negative target", negatives, -2);
+  ShowSearch("duplicate target", duplicates, 4);
+  ShowSearch("final match", searchValues, 6);
+  ShowSearch("absent target", searchValues, 5);
+}
+```
+
+Copy it to `build/verified_proof_examples.dfy` and change both includes to
+`verified.dfy`. From the repository root with Dafny and Python on `PATH`, run:
+
+```sh
+dafny run --target py --no-verify build/incomplete_examples.dfy
+dafny run --target py build/verified_proof_examples.dfy
+```
+
+Use `--no-verify` only to execute the incomplete variants. The separate
+`dafny verify` runs above check the proofs with verification enabled.
