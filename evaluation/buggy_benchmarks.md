@@ -174,3 +174,17 @@ dafny run --target py build/verified_proof_examples.dfy
 
 Use `--no-verify` only to execute the incomplete variants. The separate
 `dafny verify` runs above check the proofs with verification enabled.
+
+## Python verification interface smoke test
+
+Calling `verify_file` with Dafny 4.11.0 on Windows produced these results:
+
+| Source | Exit code | Dafny summary | Elapsed time |
+| --- | ---: | --- | ---: |
+| `benchmarks/max_integer/verified.dfy` | 0 | 1 verified, 0 errors | 2.252 s |
+| `benchmarks/max_integer/buggy.dfy` | 4 | 0 verified, 2 errors | 1.571 s |
+| `benchmarks/array_max/incomplete.dfy` | 4 | 1 verified, 1 error | 1.877 s |
+
+All three runs completed before the default timeout. Dafny wrote the
+verification summaries and postcondition diagnostics to stdout, with empty
+stderr on these runs.

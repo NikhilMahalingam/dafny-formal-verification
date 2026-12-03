@@ -68,6 +68,25 @@ Dafny checks the specifications for the maximum of two integers, the maximum
 of a nonempty array, and linear search. For the two array benchmarks, it also
 checks that array accesses stay within bounds and that the loops terminate.
 
+### Verify a file from Python
+
+With the Python package installed and Dafny on `PATH`, run from the repository
+root:
+
+```python
+from dafny_agents.verification import verify_file
+
+result = verify_file("benchmarks/max_integer/verified.dfy", timeout=60)
+print(result.exit_code, result.elapsed_seconds)
+print(result.stdout, end="")
+```
+
+`verify_file` accepts a string or path object and can verify files outside the
+benchmark suite. It returns Dafny's exit code and unparsed `stdout` and
+`stderr`. The timeout defaults to 60 seconds. A timeout sets `timed_out` and
+retains any partial output. A missing source or launch failure sets `error`.
+In both cases, `exit_code` is `None`.
+
 ## Benchmark plans
 
 The custom benchmarks will support development, logic repair, fuzzing, and
