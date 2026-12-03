@@ -102,6 +102,26 @@ Diagnostics retain Dafny's one-based lines and zero-based columns.
 Unrecognized or ambiguous results have status `UNKNOWN`. A proof failure
 reports what Dafny could not prove and does not determine the underlying cause.
 
+### Check the benchmark suite
+
+With Dafny on `PATH` and the Python package installed, run from the repository
+root:
+
+```sh
+python scripts/verify_benchmarks.py
+python scripts/verify_benchmarks.py --benchmark array_max --timeout 30
+python scripts/verify_benchmarks.py --json-output build/verification-results.json
+```
+
+The runner reads the evaluation manifest. The timeout is per variant and
+defaults to 60 seconds. JSON reports contain diagnostics and raw Dafny output.
+Use a new output path for each report.
+
+The command exits with 0 if every result matches its expectation, or 1 if
+there is a mismatch. An expected failure matches only a proof failure.
+Syntax errors, resolution errors, tool errors, timeouts, and unknown results
+always count as mismatches.
+
 ## Benchmark plans
 
 The custom benchmarks will support development, logic repair, fuzzing, and

@@ -188,3 +188,27 @@ Calling `verify_file` with Dafny 4.11.0 on Windows produced these results:
 All three runs completed before the default timeout. Dafny wrote the
 verification summaries and postcondition diagnostics to stdout, with empty
 stderr on these runs.
+
+## Automated verification run
+
+The manifest runner completed on Windows with Dafny 4.11.0:
+
+| Benchmark / variant | Expected | Observed | Elapsed |
+| --- | --- | --- | ---: |
+| `max_integer/verified` | pass | VERIFIED | 3.146 s |
+| `max_integer/buggy` | fail | VERIFICATION_FAILED | 3.230 s |
+| `array_max/verified` | pass | VERIFIED | 3.412 s |
+| `array_max/buggy` | fail | VERIFICATION_FAILED | 3.382 s |
+| `array_max/incomplete` | fail | VERIFICATION_FAILED | 3.399 s |
+| `linear_search/verified` | pass | VERIFIED | 3.384 s |
+| `linear_search/buggy` | fail | VERIFICATION_FAILED | 3.319 s |
+| `linear_search/incomplete` | fail | VERIFICATION_FAILED | 3.496 s |
+
+All 8 outcomes matched: 3 verified and 5 proof failures, with no timeouts,
+tool, syntax, or resolution errors, or unknown outcomes. The total
+verification runtime was 26.768 seconds. To reproduce the check with a new
+JSON report, run from the repository root:
+
+```sh
+python scripts/verify_benchmarks.py --json-output build/verification-results.json
+```
