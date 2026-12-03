@@ -24,7 +24,7 @@ def _decode_output(data: bytes | None) -> str:
 
 
 def verify_file(
-    path: str | PathLike[str], *, timeout: float = 60
+    path: str | PathLike[str], *, timeout: float = 60, json_output: bool = False
 ) -> VerificationResult:
     """Verify a source file using Dafny on PATH. The timeout is in seconds."""
     started = perf_counter()
@@ -36,9 +36,14 @@ def verify_file(
             error=f"Dafny source file is missing or is not a regular file: {source}",
         )
 
+    command = ["dafny", "verify"]
+    if json_output:
+        command.append("--json-output")
+    command.append(str(source))
+
     try:
         process = subprocess.run(
-            ["dafny", "verify", str(source)],
+            command,
             capture_output=True,
             check=False,
             timeout=timeout,

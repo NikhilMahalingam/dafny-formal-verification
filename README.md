@@ -87,6 +87,21 @@ benchmark suite. It returns Dafny's exit code and unparsed `stdout` and
 retains any partial output. A missing source or launch failure sets `error`.
 In both cases, `exit_code` is `None`.
 
+Use `verify_file_structured` when you need a status and diagnostics:
+
+```python
+from dafny_agents.verification import verify_file_structured
+
+outcome = verify_file_structured("benchmarks/max_integer/verified.dfy")
+print(outcome.status, outcome.verified_count, outcome.error_count)
+```
+
+This interface uses Dafny 4.11's `--json-output`. The outcome includes
+`raw` for the original process result, including both output streams.
+Diagnostics retain Dafny's one-based lines and zero-based columns.
+Unrecognized or ambiguous results have status `UNKNOWN`. A proof failure
+reports what Dafny could not prove and does not determine the underlying cause.
+
 ## Benchmark plans
 
 The custom benchmarks will support development, logic repair, fuzzing, and
