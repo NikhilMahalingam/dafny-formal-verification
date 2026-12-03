@@ -1,0 +1,69 @@
+{
+  "evaluation_notes": "evaluation/buggy_benchmarks.md",
+  "benchmarks": [
+    {
+      "id": "max_integer",
+      "requirements": "benchmarks/max_integer/requirements.md",
+      "input_constraints": "first and second are integers.",
+      "oracle": "dafny_agents.oracles.check_max_integer",
+      "variants": [
+        {
+          "implementation": "benchmarks/max_integer/verified.dfy",
+          "expected_verification": "pass",
+          "classification": "correct"
+        },
+        {
+          "implementation": "benchmarks/max_integer/buggy.dfy",
+          "expected_verification": "fail",
+          "classification": "implementation_bug"
+        }
+      ]
+    },
+    {
+      "id": "array_max",
+      "requirements": "benchmarks/array_max/requirements.md",
+      "input_constraints": "values is a nonempty integer array.",
+      "oracle": "dafny_agents.oracles.check_array_max",
+      "variants": [
+        {
+          "implementation": "benchmarks/array_max/verified.dfy",
+          "expected_verification": "pass",
+          "classification": "correct"
+        },
+        {
+          "implementation": "benchmarks/array_max/buggy.dfy",
+          "expected_verification": "fail",
+          "classification": "implementation_bug"
+        },
+        {
+          "implementation": "benchmarks/array_max/incomplete.dfy",
+          "expected_verification": "fail",
+          "classification": "incomplete_proof"
+        }
+      ]
+    },
+    {
+      "id": "linear_search",
+      "requirements": "benchmarks/linear_search/requirements.md",
+      "input_constraints": "values is an integer array that may be empty; target is an integer.",
+      "oracle": "dafny_agents.oracles.check_linear_search",
+      "variants": [
+        {
+          "implementation": "benchmarks/linear_search/verified.dfy",
+          "expected_verification": "pass",
+          "classification": "correct"
+        },
+        {
+          "implementation": "benchmarks/linear_search/buggy.dfy",
+          "expected_verification": "fail",
+          "classification": "implementation_bug"
+        },
+        {
+          "implementation": "benchmarks/linear_search/incomplete.dfy",
+          "expected_verification": "fail",
+          "classification": "incomplete_proof"
+        }
+      ]
+    }
+  ]
+}

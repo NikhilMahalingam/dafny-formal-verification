@@ -68,6 +68,15 @@ Dafny checks the specifications for the maximum of two integers, the maximum
 of a nonempty array, and linear search. For the two array benchmarks, it also
 checks that array accesses stay within bounds and that the loops terminate.
 
+## Benchmark plans
+
+The custom benchmarks will support development, logic repair, fuzzing, and
+end-to-end evaluation. See the [benchmark guide](benchmarks/README.md) for
+the oracles, manifest, and planned separation of agent inputs from ground truth.
+
+DafnyBench will help scale experiments in proof annotation generation and
+proof repair. Its integration will be handled in a separate future task.
+
 ## Future LLM configuration
 
 `.env.example` lists placeholders for future LLM configuration. The current
