@@ -8,7 +8,7 @@ from shutil import rmtree
 from tempfile import mkdtemp
 from time import perf_counter
 
-from .._dafny_process import DafnyProcessResult, check_dafny_source, run_dafny
+from .._dafny_process import ProcessResult, check_dafny_source, run_dafny
 
 
 class CompilationStatus(StrEnum):
@@ -19,7 +19,7 @@ class CompilationStatus(StrEnum):
 
 
 @dataclass(frozen=True, kw_only=True)
-class CompilationResult(DafnyProcessResult):
+class CompilationResult(ProcessResult):
     """Result and artifacts of a single Dafny build."""
 
     status: CompilationStatus

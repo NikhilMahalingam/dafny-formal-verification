@@ -193,6 +193,35 @@ On Windows, Dafny 4.11.0 can print `Can't list` messages during its bytecode
 step if the output path contains spaces. The interface keeps those messages
 and returns the generated sources when the build exits successfully.
 
+## Execute a compiled benchmark
+
+Compile once and reuse the result for each input.
+
+```python
+from dafny_agents.fuzzing import CompilationStatus, compile_file, execute_program
+
+compiled = compile_file("benchmarks/linear_search/verified.dfy", "build/python")
+if compiled.status is CompilationStatus.COMPILED:
+    result = execute_program(compiled, "LinearSearch", ([2, 4, 6], 6), timeout=5)
+    print(result.status, result.returned_value)
+```
+
+`execute_program` accepts a successful compilation result or its generated
+Python directory. The Dafny 4.11 adapter supports the three benchmark
+methods. Integers pass through as Python `int` values, and each list of
+integers is copied into a new Dafny runtime array inside the worker. The
+adapter expects one integer return value.
+
+Each call starts a fresh Python subprocess. Request and response JSON files
+are separate from stdout and stderr. The result includes the exit code,
+elapsed time, captured streams, timeout flag, and error details. Statuses
+distinguish execution, adapter errors, runtime exceptions, tool errors, and
+timeouts. The default timeout is 60 seconds.
+
+Use this interface only with **trusted local benchmark artifacts**. A
+subprocess is not a security sandbox. `EXECUTED` means the method returned a
+value. Correctness and formal verification are separate checks.
+
 ## Benchmark plans
 
 The custom benchmarks will support development, logic repair, fuzzing, and

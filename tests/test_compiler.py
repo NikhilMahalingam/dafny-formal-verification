@@ -3,7 +3,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from dafny_agents._dafny_process import DafnyProcessResult
+from dafny_agents._dafny_process import ProcessResult
 from dafny_agents.fuzzing import CompilationStatus, compile_file
 
 
@@ -96,7 +96,7 @@ def test_source_and_backend_errors_preserve_diagnostics(source_file, tmp_path, e
 
     def fail(arguments, *, timeout):
         _emit_python(arguments)
-        return DafnyProcessResult(exit_code, 0.125, "Dafny error\n", "backend details\r\n")
+        return ProcessResult(exit_code, 0.125, "Dafny error\n", "backend details\r\n")
 
     with patch("dafny_agents.fuzzing.compiler.run_dafny", side_effect=fail):
         result = compile_file(source_file, root)
@@ -115,7 +115,7 @@ def test_timeout_discards_partial_files_but_keeps_output(source_file, tmp_path):
     def time_out(arguments, *, timeout):
         assert timeout == 0.5
         _emit_python(arguments)
-        return DafnyProcessResult(None, 0.5, "partial output\n", timed_out=True)
+        return ProcessResult(None, 0.5, "partial output\n", timed_out=True)
 
     with patch("dafny_agents.fuzzing.compiler.run_dafny", side_effect=time_out):
         result = compile_file(source_file, root, timeout=0.5)
@@ -143,7 +143,7 @@ def test_repeated_builds_use_fresh_directories(source_file, tmp_path):
 
     def emit(arguments, *, timeout):
         _emit_python(arguments, extra=next(extra_modules))
-        return DafnyProcessResult(0, 0.1)
+        return ProcessResult(0, 0.1)
 
     with patch("dafny_agents.fuzzing.compiler.run_dafny", side_effect=emit):
         first = compile_file(source_file, root)
@@ -157,7 +157,7 @@ def test_repeated_builds_use_fresh_directories(source_file, tmp_path):
 
 def test_success_exit_without_python_artifacts_is_a_tool_error(source_file, tmp_path):
     root = tmp_path / "output"
-    with patch("dafny_agents.fuzzing.compiler.run_dafny", return_value=DafnyProcessResult(0, 0.1)):
+    with patch("dafny_agents.fuzzing.compiler.run_dafny", return_value=ProcessResult(0, 0.1)):
         result = compile_file(source_file, root)
 
     assert result.status is CompilationStatus.TOOL_ERROR

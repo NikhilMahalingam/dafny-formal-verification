@@ -1,4 +1,4 @@
-"""Use a Windows job object to stop Dafny and its child processes together."""
+"""Use a Windows job object to stop subprocess trees together."""
 
 import ctypes
 from ctypes import wintypes

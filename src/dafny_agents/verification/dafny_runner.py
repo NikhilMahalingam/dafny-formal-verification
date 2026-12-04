@@ -4,11 +4,11 @@ from dataclasses import asdict, dataclass
 from os import PathLike
 from time import perf_counter
 
-from .._dafny_process import DafnyProcessResult, check_dafny_source, run_dafny
+from .._dafny_process import ProcessResult, check_dafny_source, run_dafny
 
 
 @dataclass(frozen=True)
-class VerificationResult(DafnyProcessResult):
+class VerificationResult(ProcessResult):
     """Output from a Dafny verification run."""
 
 

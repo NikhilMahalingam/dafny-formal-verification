@@ -238,3 +238,29 @@ or executed.
 Separate input probes returned `COMPILATION_FAILED` for invalid syntax and
 a type error (exit 2), and for a method declaration without a body (exit 3).
 The separate verification regression still matched all eight expectations.
+
+## Compiled Python execution run
+
+All eight variants compiled and executed with Dafny 4.11.0 and Python 3.12 on
+Windows. Each variant was compiled once. The inputs for each group were:
+
+- Integer maximum: `(5, 3)`, `(-5, -2)`, and `(4, 4)`.
+- Array maximum: `[1, 3, 10]`, `[-5, -2, -8]`, `[7]`, and `[3, 3, 3]`.
+- Linear search: `[2, 4, 6]` for `6` and for `5`, `[1, 2, 2, 3]` for `2`,
+  and `[]` for `1`.
+
+| Variant | Observed values in input order | Oracle failures |
+| --- | --- | --- |
+| `max_integer/verified` | `[5, -2, 4]` | None |
+| `max_integer/buggy` | `[3, -5, 4]` | First and second inputs |
+| `array_max/verified` | `[10, -2, 7, 3]` | None |
+| `array_max/buggy` | `[3, -2, 7, 3]` | First input |
+| `array_max/incomplete` | `[10, -2, 7, 3]` | None |
+| `linear_search/verified` | `[2, -1, 1, -1]` | None |
+| `linear_search/buggy` | `[-1, -1, 1, -1]` | First input |
+| `linear_search/incomplete` | `[2, -1, 1, -1]` | None |
+
+All 30 calls returned `EXECUTED`. The separate oracle checks accepted 26
+results. Live fixtures also checked timeout cleanup for an infinite loop,
+runtime and adapter error handling, and repeated calls with a mutated Dafny
+array and JSON-like program output.

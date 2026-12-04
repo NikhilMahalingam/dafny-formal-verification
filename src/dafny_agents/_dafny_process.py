@@ -1,4 +1,4 @@
-"""Shared subprocess handling for Dafny CLI commands."""
+"""Shared subprocess handling for Dafny builds, verification, and execution."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True)
-class DafnyProcessResult:
-    """Output from a Dafny run, with no exit code if it could not complete."""
+class ProcessResult:
+    """Output from a subprocess, with no exit code if it could not complete."""
 
     exit_code: int | None
     elapsed_seconds: float
@@ -46,7 +46,7 @@ def _attach_windows_job(pid: int) -> WindowsJob | None:
 
 
 def _stop_process_tree(
-    process: subprocess.Popen[bytes], job: WindowsJob | None
+    process: subprocess.Popen[bytes], job: WindowsJob | None, tool_name: str = "Dafny"
 ) -> str | None:
     error = None
     if job is not None:
@@ -71,27 +71,27 @@ def _stop_process_tree(
                     timeout=_CLEANUP_TIMEOUT,
                 )
                 if cleanup.returncode:
-                    error = f"Could not stop the Dafny process tree (taskkill exit {cleanup.returncode})."
+                    error = f"Could not stop the {tool_name} process tree (taskkill exit {cleanup.returncode})."
             else:
-                error = "Dafny exited before Windows could stop its child processes."
+                error = f"{tool_name} exited before Windows could stop its child processes."
         elif job is None:
             os.killpg(process.pid, signal.SIGKILL)
     except ProcessLookupError:
         pass  # The process group has already exited.
     except (OSError, subprocess.TimeoutExpired) as exc:
-        error = f"Could not stop the Dafny process tree: {exc}"
+        error = f"Could not stop the {tool_name} process tree: {exc}"
 
     try:
         if process.poll() is None:
             process.kill()
         process.wait(timeout=_CLEANUP_TIMEOUT)
     except (OSError, subprocess.TimeoutExpired) as exc:
-        return f"Could not stop or reap the Dafny process: {exc}"
+        return f"Could not stop or reap the {tool_name} process: {exc}"
     return error
 
 
-def check_dafny_source(path: str | os.PathLike[str], timeout: float) -> Path:
-    """Resolve a readable source path and reject invalid timeout arguments."""
+def check_timeout(timeout: float) -> None:
+    """Reject invalid subprocess timeout arguments."""
     try:
         valid_timeout = (
             not isinstance(timeout, bool)
@@ -104,6 +104,10 @@ def check_dafny_source(path: str | os.PathLike[str], timeout: float) -> Path:
     if not valid_timeout:
         raise ValueError("The timeout must be a finite, positive number of seconds.")
 
+
+def check_dafny_source(path: str | os.PathLike[str], timeout: float) -> Path:
+    """Resolve a readable source path and reject invalid timeout arguments."""
+    check_timeout(timeout)
     try:
         source = Path(path).absolute()
         is_file = source.is_file()
@@ -119,20 +123,24 @@ def check_dafny_source(path: str | os.PathLike[str], timeout: float) -> Path:
     return source
 
 
-def run_dafny(arguments: list[str], *, timeout: float) -> DafnyProcessResult:
-    """Run Dafny with raw output capture and process-tree cleanup on timeout."""
+def run_process(
+    command: list[str], *, timeout: float, tool_name: str, cwd: Path | None = None
+) -> ProcessResult:
+    """Capture unparsed output and stop the process tree on timeout."""
     started = perf_counter()
     try:
         # Files retain partial output without waiting for every child to close a pipe.
         with TemporaryFile() as stdout, TemporaryFile() as stderr:
             try:
                 process = subprocess.Popen(
-                    ["dafny", *arguments], stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr,
-                    start_new_session=os.name == "posix",
+                    command, stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr,
+                    cwd=cwd, start_new_session=os.name == "posix",
                 )
             except FileNotFoundError:
-                return DafnyProcessResult(
-                    None, perf_counter() - started, error="Dafny executable not found on PATH.",
+                return ProcessResult(
+                    None, perf_counter() - started,
+                    error=f"{tool_name} executable not found"
+                    + (f": {command[0]}" if os.path.isabs(command[0]) else " on PATH."),
                 )
             exit_code = None
             timed_out = False
@@ -144,14 +152,14 @@ def run_dafny(arguments: list[str], *, timeout: float) -> DafnyProcessResult:
                 exit_code = process.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
                 timed_out = True
-                error = _stop_process_tree(process, job)
+                error = _stop_process_tree(process, job, tool_name)
             except (OSError, OverflowError, ValueError) as exc:
-                cleanup_error = _stop_process_tree(process, job)
-                error = f"Could not wait for Dafny: {exc}"
+                cleanup_error = _stop_process_tree(process, job, tool_name)
+                error = f"Could not wait for {tool_name}: {exc}"
                 if cleanup_error:
                     error += f" {cleanup_error}"
             except BaseException:
-                _stop_process_tree(process, job)
+                _stop_process_tree(process, job, tool_name)
                 raise
             finally:
                 if job is not None:
@@ -159,7 +167,7 @@ def run_dafny(arguments: list[str], *, timeout: float) -> DafnyProcessResult:
 
             stdout.seek(0)
             stderr.seek(0)
-            return DafnyProcessResult(
+            return ProcessResult(
                 exit_code=exit_code,
                 elapsed_seconds=perf_counter() - started,
                 stdout=_decode_output(stdout.read()),
@@ -168,8 +176,13 @@ def run_dafny(arguments: list[str], *, timeout: float) -> DafnyProcessResult:
                 error=error,
             )
     except OSError as exc:
-        return DafnyProcessResult(
+        return ProcessResult(
             exit_code=None,
             elapsed_seconds=perf_counter() - started,
-            error=f"Could not run Dafny: {exc}",
+            error=f"Could not run {tool_name}: {exc}",
         )
+
+
+def run_dafny(arguments: list[str], *, timeout: float) -> ProcessResult:
+    """Run the Dafny CLI through the shared process handler."""
+    return run_process(["dafny", *arguments], timeout=timeout, tool_name="Dafny")

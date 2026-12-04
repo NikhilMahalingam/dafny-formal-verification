@@ -106,7 +106,7 @@ def test_timeout_keeps_any_partial_output(source_file, stdout, stderr):
         result = verify_file(source_file, timeout=1.5)
 
     process.wait.assert_called_once_with(timeout=1.5)
-    stop.assert_called_once_with(process, None)
+    stop.assert_called_once_with(process, None, "Dafny")
     assert result.exit_code is None
     assert result.timed_out is True
     assert result.error is None
