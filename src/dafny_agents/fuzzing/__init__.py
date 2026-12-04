@@ -1,9 +1,10 @@
-"""Compile and execute trusted benchmarks for future fuzzing."""
+"""Compile, execute, and generate inputs for trusted benchmarks."""
 
 from .compiler import CompilationResult, CompilationStatus, compile_file
 from .executor import ExecutionResult, ExecutionStatus, execute_program
+from .input_generator import GeneratedInputs, InputConfig, generate_inputs
 
 __all__ = [
     "CompilationResult", "CompilationStatus", "ExecutionResult", "ExecutionStatus",
-    "compile_file", "execute_program",
+    "GeneratedInputs", "InputConfig", "compile_file", "execute_program", "generate_inputs",
 ]

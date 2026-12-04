@@ -222,6 +222,31 @@ Use this interface only with **trusted local benchmark artifacts**. A
 subprocess is not a security sandbox. `EXECUTED` means the method returned a
 value. Correctness and formal verification are separate checks.
 
+## Generate benchmark inputs
+
+```python
+from dataclasses import asdict
+from dafny_agents.fuzzing import generate_inputs
+
+batch = generate_inputs("linear_search", random_count=4, seed=42, max_array_length=5)
+print(batch.edge_cases)
+print(batch.random_cases)
+replayed = generate_inputs(**asdict(batch.config))
+```
+
+Each case is an argument tuple that can be passed to `execute_program`.
+Generate a batch once and reuse it for every variant of the benchmark. The
+generator uses the benchmark ID and settings without consulting variant
+metadata. It only generates inputs.
+
+The defaults are 100 random cases, seed 42, an inclusive integer range of
+`(-100, 100)`, and a maximum array length of 50. Use `random_count=0` for
+edge cases only or `include_edge_cases=False` for random cases only. Edges
+respect the bounds, so widen the range to test large integers. Array maximum
+requires a positive length limit. For linear search, random cases alternate
+hits and misses when the limit is positive. With a one-value range, misses
+use empty arrays. A zero length limit permits only empty searches.
+
 ## Benchmark plans
 
 The custom benchmarks will support development, logic repair, fuzzing, and
