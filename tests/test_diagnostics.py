@@ -53,7 +53,7 @@ def test_structured_verification_requests_json_and_preserves_raw_result(tmp_path
 
     with (
         patch("subprocess.Popen", side_effect=launch) as popen,
-        patch("dafny_agents.verification.dafny_runner._attach_windows_job", return_value=None),
+        patch("dafny_agents._dafny_process._attach_windows_job", return_value=None),
     ):
         outcome = verify_file_structured(source, timeout=8)
 

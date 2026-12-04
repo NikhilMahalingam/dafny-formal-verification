@@ -212,3 +212,29 @@ JSON report, run from the repository root:
 ```sh
 python scripts/verify_benchmarks.py --json-output build/verification-results.json
 ```
+
+## Dafny-to-Python compilation run
+
+On Windows with Dafny 4.11.0, `compile_file` reported `COMPILED` for each
+variant. Dafny reported that it skipped verification on all eight builds.
+
+| Source | Exit code | Generated files | Elapsed |
+| --- | ---: | ---: | ---: |
+| `max_integer/verified.dfy` | 0 | 5 | 1.442 s |
+| `max_integer/buggy.dfy` | 0 | 5 | 1.180 s |
+| `array_max/verified.dfy` | 0 | 5 | 1.316 s |
+| `array_max/buggy.dfy` | 0 | 5 | 1.360 s |
+| `array_max/incomplete.dfy` | 0 | 5 | 1.389 s |
+| `linear_search/verified.dfy` | 0 | 5 | 1.241 s |
+| `linear_search/buggy.dfy` | 0 | 5 | 1.195 s |
+| `linear_search/incomplete.dfy` | 0 | 5 | 1.262 s |
+
+Each output contained `module_.py`, `__main__.py`, `_dafny/__init__.py`,
+`System_/__init__.py`, and `program-py.dtr`. Dafny printed `Can't list`
+messages during the bytecode step for the output paths containing spaces.
+Python parsed every generated `.py` file. No generated module was imported
+or executed.
+
+Separate input probes returned `COMPILATION_FAILED` for invalid syntax and
+a type error (exit 2), and for a method declaration without a body (exit 3).
+The separate verification regression still matched all eight expectations.

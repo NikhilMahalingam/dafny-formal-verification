@@ -6,8 +6,8 @@ from unittest.mock import Mock, patch
 
 import pytest
 
+from dafny_agents._dafny_process import _stop_process_tree
 from dafny_agents.verification import verify_file
-from dafny_agents.verification.dafny_runner import _stop_process_tree
 
 
 @pytest.fixture
@@ -34,9 +34,9 @@ def test_verify_file_captures_process_result(source_file, monkeypatch, exit_code
 
     with (
         patch("subprocess.Popen", side_effect=launch) as popen,
-        patch("dafny_agents.verification.dafny_runner._attach_windows_job", return_value=None),
+        patch("dafny_agents._dafny_process._attach_windows_job", return_value=None),
         patch(
-            "dafny_agents.verification.dafny_runner.perf_counter",
+            "dafny_agents._dafny_process.perf_counter",
             side_effect=[10.0, 10.25],
         ),
     ):
@@ -100,8 +100,8 @@ def test_timeout_keeps_any_partial_output(source_file, stdout, stderr):
 
     with (
         patch("subprocess.Popen", side_effect=launch),
-        patch("dafny_agents.verification.dafny_runner._attach_windows_job", return_value=None),
-        patch("dafny_agents.verification.dafny_runner._stop_process_tree", return_value=None) as stop,
+        patch("dafny_agents._dafny_process._attach_windows_job", return_value=None),
+        patch("dafny_agents._dafny_process._stop_process_tree", return_value=None) as stop,
     ):
         result = verify_file(source_file, timeout=1.5)
 

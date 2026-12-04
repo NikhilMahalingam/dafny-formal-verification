@@ -163,6 +163,36 @@ The integration tests use temporary files outside the benchmark suite and skip
 when Dafny is not on `PATH`. The structured diagnostics are validated against
 Dafny 4.11.0.
 
+## Compile to Python
+
+With Dafny and Python on `PATH`, call the compiler from the installed package:
+
+```python
+from dafny_agents.fuzzing import compile_file
+
+result = compile_file("benchmarks/array_max/buggy.dfy", "build/python", timeout=60)
+print(result.status, result.output_directory)
+```
+
+The compiler calls `dafny build --target:py --no-verify`. Disabling
+verification lets future fuzzing exercise implementations with failed or
+incomplete proofs. A successful build reports that Dafny emitted Python
+files. It provides no proof of correctness and does not run the program.
+
+Each call uses a fresh build directory under the requested output root. On
+success, `output_directory` points to the generated `program-py` directory,
+and `generated_files` lists its files, including the Dafny runtime. Keep the
+directory together if moving the artifacts. The result also includes the exit
+code, elapsed time, raw output, and timeout flag. Parse, type, and backend
+errors produce `COMPILATION_FAILED`. The timeout defaults to 60 seconds.
+
+The Python target supports a subset of Dafny's features and represents arrays
+and sequences with runtime types. See the
+[Dafny Python target guide](https://dafny.org/v4.11.0/DafnyRef/integration-py/IntegrationPython).
+On Windows, Dafny 4.11.0 can print `Can't list` messages during its bytecode
+step if the output path contains spaces. The interface keeps those messages
+and returns the generated sources when the build exits successfully.
+
 ## Benchmark plans
 
 The custom benchmarks will support development, logic repair, fuzzing, and
