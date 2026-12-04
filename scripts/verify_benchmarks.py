@@ -28,9 +28,12 @@ def main(argv: list[str] | None = None) -> int:
     for result in results:
         verdict = "MATCH" if result.matched else "MISMATCH"
         outcome = result.outcome
+        status = str(outcome.status)
+        if outcome.timeout_origin:
+            status += f" ({outcome.timeout_origin})"
         print(
             f"{result.benchmark_id}/{result.variant_id}: "
-            f"expected {result.expected_verification}, observed {outcome.status} "
+            f"expected {result.expected_verification}, observed {status} "
             f"({outcome.raw.elapsed_seconds:.3f}s) [{verdict}]"
         )
         if outcome.raw.error:

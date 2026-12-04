@@ -1,6 +1,5 @@
 import json
-import subprocess
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -45,12 +44,22 @@ def test_structured_verification_requests_json_and_preserves_raw_result(tmp_path
         "",
     ])
     stderr = "\r\n"
-    completed = subprocess.CompletedProcess(command, 0, stdout.encode(), stderr.encode())
+    process = Mock(wait=Mock(return_value=0))
 
-    with patch("subprocess.run", return_value=completed) as run:
+    def launch(command, **kwargs):
+        kwargs["stdout"].write(stdout.encode())
+        kwargs["stderr"].write(stderr.encode())
+        return process
+
+    with (
+        patch("subprocess.Popen", side_effect=launch) as popen,
+        patch("dafny_agents.verification.dafny_runner._attach_windows_job", return_value=None),
+    ):
         outcome = verify_file_structured(source, timeout=8)
 
-    run.assert_called_once_with(command, capture_output=True, check=False, timeout=8)
+    popen.assert_called_once()
+    assert popen.call_args.args == (command,)
+    process.wait.assert_called_once_with(timeout=8)
     assert outcome.status is VerificationStatus.VERIFIED
     assert (outcome.verified_count, outcome.error_count) == (1, 0)
     assert outcome.diagnostics == ()
@@ -120,6 +129,7 @@ def test_subprocess_timeout_takes_priority_over_partial_output():
     outcome = classify_result(raw)
 
     assert outcome.status is VerificationStatus.TIMEOUT
+    assert outcome.timeout_origin == "subprocess"
     assert outcome.raw is raw
 
 
@@ -131,6 +141,8 @@ def test_solver_timeout_is_not_a_proof_failure():
     outcome = classify_result(VerificationResult(4, 1.0, stdout))
 
     assert outcome.status is VerificationStatus.TIMEOUT
+    assert outcome.timeout_origin == "dafny"
+    assert not outcome.raw.timed_out
     assert outcome.diagnostics[0].category == "timeout"
     assert (outcome.verified_count, outcome.error_count) == (1, 0)
 
@@ -138,7 +150,7 @@ def test_solver_timeout_is_not_a_proof_failure():
 def test_missing_dafny_is_a_tool_error(tmp_path):
     source = tmp_path / "candidate.dfy"
     source.touch()
-    with patch("subprocess.run", side_effect=FileNotFoundError):
+    with patch("subprocess.Popen", side_effect=FileNotFoundError):
         outcome = verify_file_structured(source)
 
     assert outcome.status is VerificationStatus.TOOL_ERROR
@@ -151,6 +163,24 @@ def test_command_line_error_is_a_tool_error():
     assert outcome.status is VerificationStatus.TOOL_ERROR
 
 
+def test_internal_error_with_verification_exit_code_is_a_tool_error():
+    raw = VerificationResult(4, 0.1, stderr="Unhandled exception. System.Exception: solver failed")
+    outcome = classify_result(raw)
+
+    assert outcome.status is VerificationStatus.TOOL_ERROR
+    assert outcome.raw is raw
+
+
+def test_missing_solver_reported_by_verifier_is_a_tool_error():
+    report = json.loads(_diagnostic("Z3 not found at solver.exe"))
+    report["value"]["location"]["filename"] = None
+    raw = VerificationResult(4, 0.1, json.dumps(report))
+    outcome = classify_result(raw)
+
+    assert outcome.status is VerificationStatus.TOOL_ERROR
+    assert outcome.diagnostics[0].category == "tool"
+
+
 @pytest.mark.parametrize(
     ("exit_code", "stdout"),
     [
@@ -159,6 +189,10 @@ def test_command_line_error_is_a_tool_error():
         (0, _summary(1, 0) + '\n{"type":'),
         (0, _summary(0, 1)),
         (0, _summary(1, 0) + "\n" + _diagnostic("assertion might not hold")),
+        (0, _summary(1, 0) + "\n" + json.dumps({
+            "type": "status", "value": "Dafny program verifier did not attempt verification",
+        })),
+        (0, _summary("9" * 5_000, 0)),
         (2, "Unrecognized front-end output"),
         (4, _summary(0, 0, ", 1 inconclusive")),
         (5, _summary(1, 0)),

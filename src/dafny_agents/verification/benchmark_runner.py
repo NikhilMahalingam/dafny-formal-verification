@@ -96,6 +96,7 @@ def write_json_report(results: Sequence[BenchmarkResult], destination: Path) -> 
             "observed_status": result.outcome.status,
             "matched": result.matched,
             "elapsed_seconds": result.outcome.raw.elapsed_seconds,
+            "timeout_origin": result.outcome.timeout_origin,
             "verified_count": result.outcome.verified_count,
             "error_count": result.outcome.error_count,
             "diagnostics": [asdict(item) for item in result.outcome.diagnostics],

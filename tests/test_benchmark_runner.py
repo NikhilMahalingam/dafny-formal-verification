@@ -112,7 +112,7 @@ def test_missing_source_and_missing_dafny_are_distinct_mismatches(tmp_path):
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
     (tmp_path / "available.dfy").touch()
 
-    with patch("subprocess.run", side_effect=FileNotFoundError) as run:
+    with patch("subprocess.Popen", side_effect=FileNotFoundError) as run:
         missing, unavailable = run_benchmarks(tmp_path)
 
     run.assert_called_once()
@@ -174,3 +174,22 @@ def test_json_export_refuses_to_overwrite_a_source_file(tmp_path):
 def test_unknown_benchmark_id_is_rejected():
     with pytest.raises(ValueError, match="Unknown benchmark ID"):
         run_benchmarks(ROOT, benchmark_id="missing")
+
+
+def test_timeout_does_not_prevent_later_variants(tmp_path):
+    timeout = VerificationOutcome(
+        VerificationStatus.TIMEOUT, VerificationResult(None, 0.25, timed_out=True),
+        (), None, None, timeout_origin="subprocess",
+    )
+    with patch(
+        "dafny_agents.verification.benchmark_runner.verify_file_structured",
+        side_effect=[timeout, _outcome(VerificationStatus.VERIFICATION_FAILED)],
+    ):
+        results = run_benchmarks(ROOT, benchmark_id="max_integer")
+
+    assert [result.matched for result in results] == [False, True]
+    path = tmp_path / "results.json"
+    write_json_report(results, path)
+    report = json.loads(path.read_text(encoding="utf-8"))
+    assert report["summary"]["timeouts"] == 1
+    assert report["results"][0]["timeout_origin"] == "subprocess"

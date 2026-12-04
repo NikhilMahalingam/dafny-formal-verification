@@ -38,7 +38,8 @@ python3.12 -m venv .venv
 
 On Linux, install your distribution's Python virtual environment package if
 `venv` is unavailable. CI installs the package and runs pytest on Windows and
-Linux. The tests require no Dafny installation or API key.
+Linux. The unit tests require no Dafny installation or API key. Dafny
+integration tests skip when the CLI is unavailable.
 
 ## Check Dafny
 
@@ -68,10 +69,13 @@ Dafny checks the specifications for the maximum of two integers, the maximum
 of a nonempty array, and linear search. For the two array benchmarks, it also
 checks that array accesses stay within bounds and that the loops terminate.
 
-### Verify a file from Python
+### Verify an individual file
 
-With the Python package installed and Dafny on `PATH`, run from the repository
-root:
+Run `dafny verify path/to/program.dfy` with Dafny on `PATH`. For a path
+containing spaces, quote it in the terminal.
+
+With the Python package installed, the same verification is available from
+Python:
 
 ```python
 from dafny_agents.verification import verify_file
@@ -83,9 +87,10 @@ print(result.stdout, end="")
 
 `verify_file` accepts a string or path object and can verify files outside the
 benchmark suite. It returns Dafny's exit code and unparsed `stdout` and
-`stderr`. The timeout defaults to 60 seconds. A timeout sets `timed_out` and
-retains any partial output. A missing source or launch failure sets `error`.
-In both cases, `exit_code` is `None`.
+`stderr`. Set `timeout` to a finite, positive number of seconds (default 60).
+A subprocess timeout sets `timed_out` and retains available partial output.
+An unreadable source, invalid timeout, or launch failure sets `error`. In
+these cases, `exit_code` is `None`.
 
 Use `verify_file_structured` when you need a status and diagnostics:
 
@@ -99,8 +104,30 @@ print(outcome.status, outcome.verified_count, outcome.error_count)
 This interface uses Dafny 4.11's `--json-output`. The outcome includes
 `raw` for the original process result, including both output streams.
 Diagnostics retain Dafny's one-based lines and zero-based columns.
-Unrecognized or ambiguous results have status `UNKNOWN`. A proof failure
-reports what Dafny could not prove and does not determine the underlying cause.
+
+| Status | Meaning |
+| --- | --- |
+| `VERIFIED` | Dafny accepted the program against its supplied formal specification. |
+| `VERIFICATION_FAILED` | Dafny reported an unproved obligation. |
+| `SYNTAX_ERROR` | Dafny could not parse the source. |
+| `RESOLUTION_ERROR` | Dafny could not resolve a name or type-check the source. |
+| `TIMEOUT` | The process or Dafny's internal verification time limit expired. |
+| `TOOL_ERROR` | The verifier could not run or reported a tool failure. |
+| `UNKNOWN` | The result was unfamiliar or ambiguous. |
+
+For `TIMEOUT`, `timeout_origin` is `subprocess` when Python stopped the run
+and `dafny` when Dafny reported an internal limit. A proof failure describes
+what Dafny could not prove. Successful Dafny verification establishes
+correctness against the supplied formal specification. Specification
+preservation and safeguards against unproven assumptions are planned for
+Task 05.
+
+On Linux, timeout cleanup signals the Dafny process group. On Windows, the
+runner attaches Dafny to a Job Object at launch and falls back to `taskkill`
+when necessary. A process that leaves the group or starts before Windows job
+assignment can escape cleanup. If Windows denies both job and tree
+termination, the runner attempts to stop Dafny itself and reports the cleanup error.
+Process launch and bounded cleanup can add time beyond the configured wait.
 
 ### Check the benchmark suite
 
@@ -121,6 +148,20 @@ The command exits with 0 if every result matches its expectation, or 1 if
 there is a mismatch. An expected failure matches only a proof failure.
 Syntax errors, resolution errors, tool errors, timeouts, and unknown results
 always count as mismatches.
+
+### Run the verification tests
+
+With the development dependencies installed, run the unit tests separately
+from the live Dafny tests:
+
+```sh
+python -m pytest -m "not dafny_integration"
+python -m pytest -m dafny_integration -rs
+```
+
+The integration tests use temporary files outside the benchmark suite and skip
+when Dafny is not on `PATH`. The structured diagnostics are validated against
+Dafny 4.11.0.
 
 ## Benchmark plans
 
