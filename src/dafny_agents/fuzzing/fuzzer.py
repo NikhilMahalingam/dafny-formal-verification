@@ -84,6 +84,7 @@ _BENCHMARKS = {
     "linear_search": ("LinearSearch", check_linear_search),
 }
 
+
 _EXECUTION_FAILURES = {
     ExecutionStatus.RUNTIME_ERROR: FailureCategory.RUNTIME_ERROR,
     ExecutionStatus.TIMEOUT: FailureCategory.TIMEOUT,
@@ -96,6 +97,11 @@ _BEHAVIORAL_FAILURES = {
     FailureCategory.RUNTIME_ERROR: FuzzingStatus.RUNTIME_ERROR,
     FailureCategory.TIMEOUT: FuzzingStatus.TIMEOUT,
 }
+
+
+def supports_fuzzing(benchmark_id: str) -> bool:
+    """Return whether this benchmark has an execution adapter and oracle."""
+    return benchmark_id in _BENCHMARKS
 
 
 def _prepare_case(benchmark_id: str, case: object) -> tuple[Arguments, int | str]:
@@ -181,7 +187,7 @@ def fuzz_program(
     started = perf_counter()
     config = None
     try:
-        if benchmark_id not in _BENCHMARKS:
+        if not supports_fuzzing(benchmark_id):
             raise ValueError(f"Unsupported benchmark identifier: {benchmark_id!r}")
         check_timeout(compilation_timeout)
         check_timeout(execution_timeout)

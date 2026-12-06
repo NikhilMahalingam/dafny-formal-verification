@@ -301,3 +301,42 @@ The integration test prints every failing input when run with `-s`.
 ```sh
 python -m pytest tests/integration/test_fuzzing_integration.py -q -s
 ```
+
+## Combined verification and fuzzing evaluation
+
+The combined runner evaluated all eight variants on Windows with Dafny 4.11.0
+and Python 3.12.1. Each benchmark used seed 42, 100 random cases, and the default
+edge cases. All three timeouts were 60 seconds. Each variant of a benchmark
+used the same input batch.
+
+| Variant | Verification | Fuzzing passed | Incorrect edge cases | Incorrect random cases |
+| --- | --- | ---: | ---: | ---: |
+| `max_integer/verified` | Verified | 107/107 | 0 | 0 |
+| `max_integer/buggy` | Proof failed | 3/107 | 4 | 100 |
+| `array_max/verified` | Verified | 109/109 | 0 | 0 |
+| `array_max/buggy` | Proof failed | 96/109 | 4 | 9 |
+| `array_max/incomplete` | Proof failed | 109/109 | 0 | 0 |
+| `linear_search/verified` | Verified | 107/107 | 0 | 0 |
+| `linear_search/buggy` | Proof failed | 99/107 | 3 | 5 |
+| `linear_search/incomplete` | Proof failed | 107/107 | 0 | 0 |
+
+All 862 test cases ran. Fuzzing exposed all three eligible injected bugs, and
+all three failed formal verification. Both incomplete-proof variants failed
+verification and passed all fuzz tests. There were zero runtime, compilation,
+tool, or evaluation errors, timeouts, or variants flagged for manual review.
+The full run took 482.750 seconds, including 453.332 seconds across the fuzzing
+runs and 28.571 seconds across the verification runs.
+
+The random batch produced these counterexamples.
+
+| Variant | Input | Observed | Expected |
+| --- | --- | ---: | ---: |
+| `max_integer/buggy` | `(51, 8)` | 8 | 51 |
+| `array_max/buggy` | `[-71, -34]` | -71 | -34 |
+| `linear_search/buggy` | `[69, -14, 34]`, target `34` | -1 | 2 |
+
+Run the same configuration and save the exact inputs and diagnostics locally.
+
+```sh
+python scripts/evaluate_benchmarks.py --random-count 100 --seed 42 --json-output build/task_04_5_evaluation.json
+```

@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass
 from math import isfinite
 from pathlib import Path
 
+from .._benchmark_manifest import load_benchmarks
 from .diagnostics import VerificationOutcome, VerificationStatus, verify_file_structured
 
 
@@ -36,20 +37,8 @@ def run_benchmarks(
     if not isfinite(timeout) or timeout <= 0:
         raise ValueError("The timeout must be a finite, positive number of seconds.")
 
-    manifest_path = repository_root / "evaluation/benchmark_manifest.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    selected = [
-        benchmark
-        for benchmark in manifest["benchmarks"]
-        if benchmark_id is None or benchmark["id"] == benchmark_id
-    ]
-    if not selected:
-        if benchmark_id is not None:
-            raise ValueError(f"Unknown benchmark ID: {benchmark_id}")
-        raise ValueError("The benchmark manifest has no benchmarks.")
-
     results = []
-    for benchmark in selected:
+    for benchmark in load_benchmarks(repository_root, benchmark_id):
         for variant in benchmark["variants"]:
             implementation = variant["implementation"]
             expected = variant["expected_verification"]
@@ -60,8 +49,6 @@ def run_benchmarks(
             results.append(
                 BenchmarkResult(benchmark["id"], source.stem, implementation, expected, outcome)
             )
-    if not results:
-        raise ValueError("The selected benchmarks contain no variants.")
     return results
 
 

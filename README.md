@@ -290,6 +290,46 @@ permissions. With Dafny installed, you can run the live fuzzing tests directly.
 python -m pytest tests/integration/test_fuzzing_integration.py
 ```
 
+## Fuzz and evaluate the benchmark suite
+
+Run oracle fuzzing by itself or compare it with formal verification. Both
+commands read the local benchmark manifest. Run them from the repository root
+with the Python package installed and Dafny on `PATH`.
+
+```sh
+python scripts/fuzz_benchmarks.py --benchmark array_max --json-output build/fuzzing.json
+python scripts/evaluate_benchmarks.py --random-count 100 --seed 42 --json-output build/evaluation.json
+python scripts/evaluate_benchmarks.py --replay-inputs build/evaluation.json --json-output build/replay.json
+```
+
+Omit `--benchmark` to run the entire suite. The defaults are 100 random cases
+per benchmark, seed 42, and edge cases enabled. Use `--no-edge-cases` for a
+random-only run. `--compilation-timeout`, `--execution-timeout`, and the
+combined command's `--verification-timeout` default to 60 seconds. Execution
+uses that limit per test case. The commands write a new report when given
+`--json-output`. The `build/` directory is ignored by Git.
+
+Each variant uses the same batch as the other variants of its benchmark. The
+JSON report records exact input batches, generation settings, tool versions,
+source SHA-256 hashes, statuses, timings, and diagnostics. `--replay-inputs`
+loads inputs and settings from either command's report. You can select a subset
+or override timeouts when replaying. Compare the recorded source hashes if
+the repository has changed.
+
+The combined command runs both approaches independently and adds the manifest's
+expectations and ground truth to the report. A benchmark without local fuzzing
+support has a fuzzing status of `NOT_EVALUATED` and can still be verified.
+A verified variant with a fuzzing failure is flagged for manual review. Bug
+detection rates use all selected injected bugs as the denominator and list
+unevaluated variants separately. A run can expose a bug and still be marked
+incomplete if some test cases could not be evaluated. Compilation errors,
+execution errors, and timeouts have separate counts. Fuzzing counts
+oracle-confirmed incorrect outputs as detections. The commands return exit
+code 1 for run errors such as timeouts or missing tools. Proof failures and
+incorrect outputs are measured outcomes. See the
+[benchmark evaluation notes](evaluation/buggy_benchmarks.md) for results and
+counterexamples.
+
 ## Benchmark plans
 
 The custom benchmarks will support development, logic repair, fuzzing, and
