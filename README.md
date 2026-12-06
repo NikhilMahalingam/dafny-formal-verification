@@ -247,6 +247,49 @@ requires a positive length limit. For linear search, random cases alternate
 hits and misses when the limit is positive. With a one-value range, misses
 use empty arrays. A zero length limit permits only empty searches.
 
+## Fuzz a benchmark implementation
+
+Run this Python example from the repository root with Dafny and Python on
+`PATH`.
+
+```python
+from dafny_agents.fuzzing import fuzz_program
+
+result = fuzz_program(
+    "benchmarks/linear_search/verified.dfy", "linear_search",
+    random_count=12, seed=42, compilation_timeout=30, execution_timeout=5,
+    include_edge_cases=True, stop_on_first_failure=False,
+)
+print(result.status, result.passed_tests, result.planned_tests)
+for failure in result.failures:
+    print(failure.category, failure.arguments, failure.actual, failure.expected)
+```
+
+The runner builds the Python target once with Dafny verification disabled,
+then executes valid cases and checks their outputs against the benchmark oracle.
+`test_inputs` accepts an iterable of argument tuples or lists and replaces
+generation. For example, pass `batch.edge_cases + batch.random_cases` from
+`generate_inputs` to run the same inputs on multiple implementations. The
+result records the generation settings when the runner generates the cases.
+
+Each failure retains its input and any available subprocess diagnostics. A
+run passes only when it evaluates at least one case and every planned case
+passes. The summary counts invalid, skipped, and otherwise unevaluated
+cases separately from incorrect outputs, runtime errors, and timeouts.
+When several categories occur, the overall status reports incorrect output
+first, then runtime error, then timeout, and the counts retain all outcomes.
+Early stopping applies to those three behavioral failures and `unexecuted_tests`
+counts planned cases that never reached the executor, including invalid inputs.
+
+Build and execution artifacts are temporary. Compilation paths in the result
+are diagnostic references after cleanup. Fuzzing only checks the sampled inputs.
+Use trusted local benchmarks because subprocesses run with your account's
+permissions. With Dafny installed, you can run the live fuzzing tests directly.
+
+```sh
+python -m pytest tests/integration/test_fuzzing_integration.py
+```
+
 ## Benchmark plans
 
 The custom benchmarks will support development, logic repair, fuzzing, and

@@ -264,3 +264,40 @@ All 30 calls returned `EXECUTED`. The separate oracle checks accepted 26
 results. Live fixtures also checked timeout cleanup for an infinite loop,
 runtime and adapter error handling, and repeated calls with a mutated Dafny
 array and JSON-like program output.
+
+## Automated oracle fuzzing
+
+On Windows with Dafny 4.11.0 and Python 3.12.1, each variant of a benchmark
+used the same batch of 12 random cases from seed 42 plus the generator's
+default edge cases. All planned cases ran. Every compilation succeeded, and
+there were zero runtime errors, timeouts, or unevaluated cases.
+
+| Variant | Passed | Incorrect edge cases | Incorrect random cases |
+| --- | ---: | ---: | ---: |
+| `max_integer/verified` | 19/19 | 0 | 0 |
+| `max_integer/buggy` | 3/19 | 4 | 12 |
+| `array_max/verified` | 21/21 | 0 | 0 |
+| `array_max/buggy` | 16/21 | 4 | 1 |
+| `array_max/incomplete` | 21/21 | 0 | 0 |
+| `linear_search/verified` | 19/19 | 0 | 0 |
+| `linear_search/buggy` | 16/19 | 3 | 0 |
+| `linear_search/incomplete` | 19/19 | 0 | 0 |
+
+These inputs show a failure in each buggy variant.
+
+| Variant | Input | Observed | Expected |
+| --- | --- | ---: | ---: |
+| `max_integer/buggy` | `(63, -72)` | -72 | 63 |
+| `array_max/buggy` | `[-100, 0, 100]` | 0 | 100 |
+| `linear_search/buggy` | `[-100, 100]`, target `100` | -1 | 1 |
+
+Separate predefined-input runs reproduced all three counterexamples listed
+above under Concrete counterexamples. Linear search's failures in the
+generated batch came from edge cases. The oracle accepts any valid matching
+index, including when the array contains duplicates.
+
+The integration test prints every failing input when run with `-s`.
+
+```sh
+python -m pytest tests/integration/test_fuzzing_integration.py -q -s
+```
