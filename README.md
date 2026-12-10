@@ -497,3 +497,30 @@ evaluation = evaluate_candidate(result.response.program, frozen_contract=frozen,
 
 Any change to an executable statement is rejected as `executable_changed`.
 
+### Corrector
+
+`CorrectorAgent` diagnoses a failing candidate and repairs it under the frozen
+contract. It is the only agent that may change executable code. It sees the
+contract (authoritative), the optional requirements, the candidate, Dafny
+diagnostics and up to three failing fuzz cases, each with its exact
+arguments, the observed result and the oracle's rule in words from
+`dafny_agents.oracles.ORACLE_RULES`. It returns a diagnosis
+(`implementation_bug`, `missing_proof_annotation`, `both` or
+`contract_suspect`), an explanation and a complete program. The program may
+be left out only for `contract_suspect`, which is reported for human review
+and never counts as success.
+
+```python
+from dafny_agents.agents import AgentInput, CorrectorAgent, FuzzFailureView, evaluate_candidate
+from dafny_agents.oracles import ORACLE_RULES
+
+agent = CorrectorAgent(provider, max_fuzz_failures=3)
+failure = FuzzFailureView((1, 2), 1, "wrong_result", ORACLE_RULES["max_integer"])
+result = agent.propose(AgentInput(requirements, None, source, frozen,
+                                  diagnostics=views, fuzz_failures=(failure,)))
+if result.response and result.response.program is not None:
+    evaluation = evaluate_candidate(result.response.program, frozen_contract=frozen)
+```
+
+The benchmark ID only selects the rule text; it never reaches the prompt.
+

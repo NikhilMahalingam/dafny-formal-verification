@@ -17,6 +17,7 @@ from .candidate import (
     check_contract_vacuity,
     evaluate_candidate,
 )
+from .corrector import CorrectorAgent
 from .messages import (
     AgentInput,
     AttemptSummary,
@@ -33,7 +34,7 @@ from .translator import TranslationCheck, TranslatorAgent, check_translation, ch
 
 __all__ = [
     "Agent", "AgentInput", "AgentResult", "AgentStatus", "AttemptSummary", "BaseAgent",
-    "CallSummary", "CandidateEvaluation", "CandidateVerdict", "CorrectorResponse", "Diagnosis",
+    "CallSummary", "CandidateEvaluation", "CandidateVerdict", "CorrectorAgent", "CorrectorResponse", "Diagnosis",
     "DiagnosticView", "FuzzFailureView", "ProverAgent", "ProverResponse", "ResponseParseError", "TranslationCheck", "TranslatorAgent", "TranslatorResponse",
     "VacuityCheck", "VacuityStatus", "check_contract_vacuity", "check_translation", "check_translation_shape", "diagnostics_view", "evaluate_candidate",
     "parse_response", "render_contract", "scrub_paths", "suggest_from_diagnostics",
