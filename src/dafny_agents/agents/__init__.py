@@ -28,10 +28,12 @@ from .messages import (
 from .prompting import render_contract
 from .schemas import CorrectorResponse, Diagnosis, ProverResponse, TranslatorResponse
 
+from .translator import TranslationCheck, TranslatorAgent, check_translation, check_translation_shape
+
 __all__ = [
     "Agent", "AgentInput", "AgentResult", "AgentStatus", "AttemptSummary", "BaseAgent",
     "CallSummary", "CandidateEvaluation", "CandidateVerdict", "CorrectorResponse", "Diagnosis",
-    "DiagnosticView", "FuzzFailureView", "ProverResponse", "ResponseParseError", "TranslatorResponse",
-    "VacuityCheck", "VacuityStatus", "check_contract_vacuity", "diagnostics_view", "evaluate_candidate",
+    "DiagnosticView", "FuzzFailureView", "ProverResponse", "ResponseParseError", "TranslationCheck", "TranslatorAgent", "TranslatorResponse",
+    "VacuityCheck", "VacuityStatus", "check_contract_vacuity", "check_translation", "check_translation_shape", "diagnostics_view", "evaluate_candidate",
     "parse_response", "render_contract", "scrub_paths",
 ]
