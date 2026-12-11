@@ -2,12 +2,9 @@
 
 import re
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
+from ..safeguards.specification import FrozenSpecification
 from ..verification.diagnostics import VerificationOutcome
-
-if TYPE_CHECKING:  # Phase B supplies the type; never imported at run time here.
-    from ..safeguards.specification import FrozenSpecification
 
 CANDIDATE_NAME = "candidate.dfy"
 PROPOSAL_MAX_BYTES = 4096  # as in the repair study
@@ -122,7 +119,7 @@ class AgentInput:
     requirements: str | None  # English requirements
     signature: str | None  # required method signature
     candidate_source: str | None  # current program, presented as candidate.dfy
-    frozen_contract: "FrozenSpecification | None"
+    frozen_contract: FrozenSpecification | None
     diagnostics: tuple[DiagnosticView, ...] = ()
     fuzz_failures: tuple[FuzzFailureView, ...] = ()
     history: tuple[AttemptSummary, ...] = ()  # earlier proposals plus feedback in this run
