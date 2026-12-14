@@ -1,4 +1,4 @@
-"""One live ``repair`` run (06.5) on ``array_max/buggy.dfy`` through the CLI, with Dafny 4.11.
+"""One live ``repair`` run on ``array_max/buggy.dfy`` through the CLI, with Dafny 4.11.
 
 Needs ``LLM_API_KEY`` in the environment and Dafny on PATH; skipped otherwise. Settings come
 from the environment only (the test points ``--env-file`` at a missing file). The status is
@@ -31,7 +31,7 @@ def test_one_live_repair_of_array_max(tmp_path, capsys):
                  "--oracle", "array_max", "--execute", "--fuzz-cases", "20",
                  "--output", str(tmp_path / "runs"), "--env-file", str(tmp_path / "no.env")])
     out = capsys.readouterr().out
-    print(out)  # recorded for the 06.5 evaluation (run with -s to see it)
+    print(out)  #recorded for evaluation (run with -s to see it)
     assert code in (0, 1)
     (run_dir,) = (tmp_path / "runs").iterdir()
     run = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))

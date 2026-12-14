@@ -1,4 +1,4 @@
-"""Execution is opt-in (06.5 test 7): with ``allow_execution=False`` the fuzzer is never called."""
+"""Execution is opt-in: with ``allow_execution=False`` the fuzzer is never called."""
 
 import pytest
 from pipeline_testkit import (  # noqa: F401  (no_dafny is an autouse fixture)
@@ -56,7 +56,7 @@ def test_execution_needs_a_supported_oracle(tmp_path):
     with pytest.raises(ValueError):
         run_repair(BUGGY, provider=FakeProvider([]), config=config(tmp_path), oracle_id="unknown",
                    tools=Stubs().tools())
-    assert not (tmp_path / "runs").exists()  # rejected before a run directory is made
+    assert not (tmp_path / "runs").exists()  #rejected before a run directory is made
 
 
 def test_fuzzing_reads_the_exact_current_source(tmp_path):
@@ -71,7 +71,7 @@ def test_fuzzing_reads_the_exact_current_source(tmp_path):
     CandidateVerdict.EXECUTABLE_CHANGED, CandidateVerdict.CONTRACT_CHECK_UNAVAILABLE,
 ])
 def test_a_rejected_proposal_is_never_fuzzed(tmp_path, verdict):
-    # Plan 06.5: only safeguard-cleared code is compiled (compile_file uses --no-verify, no sandbox).
+    #Only safeguard-cleared code is compiled (compile_file uses --no-verify, no sandbox).
     stubs = Stubs({**VERDICTS, WEAKENED: verdict}, fuzz={BUGGY: WRONG})
     provider = FakeProvider([corrector_reply(WEAKENED), corrector_reply(FIXED)])
     run_repair(BUGGY, provider=provider, config=config(tmp_path, allow_execution=True),

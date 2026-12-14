@@ -1,4 +1,4 @@
-"""``scripts/run_agents.py`` (06.5 CLI): argument handling, review flags, the key, an end-to-end repair."""
+"""``scripts/run_agents.py``: argument handling, review flags, the key, an end-to-end repair."""
 
 import json
 import runpy
@@ -62,7 +62,7 @@ def usage_error(capsys, call) -> str:
     return capsys.readouterr().err
 
 
-# -- usage errors -----------------------------------------------------------------------------------
+#-- usage errors
 
 
 @pytest.mark.parametrize("command", ["repair", "translate"])
@@ -139,7 +139,7 @@ def test_a_missing_key_is_a_configuration_error(workdir, capsys):
     assert "LLM_API_KEY" in captured.err and not (workdir / "runs").exists()
 
 
-# -- runs -------------------------------------------------------------------------------------------
+#-- runs
 
 
 def test_repair_end_to_end_with_the_key_from_env_file(workdir, capsys, monkeypatch):
@@ -153,7 +153,7 @@ def test_repair_end_to_end_with_the_key_from_env_file(workdir, capsys, monkeypat
 
     monkeypatch.setattr(dafny_agents.llm, "OpenAICompatibleProvider", Provider)
     (workdir / ".env").write_text(f"LLM_API_KEY={SENTINEL}\nLLM_MODEL=fake-model\n", encoding="utf-8")
-    main = load_cli()["main"]  # imports the patched class
+    main = load_cli()["main"]  #imports the patched class
     stubs = Stubs(VERDICTS, fuzz={BUGGY: WRONG})
     code = main(repair_args(workdir, "--oracle", "max_integer", "--execute", "--fuzz-cases", "3"),
                 tools=stubs.tools())
@@ -184,7 +184,7 @@ def test_approve_spec_on_a_terminal_records_the_approval(workdir, capsys, commen
     def read(prompt):
         prompts.append(prompt)
         item = next(answers)
-        if item is EOFError:  # Ctrl-D at the optional comment keeps the approval
+        if item is EOFError:  #Ctrl-D at the optional comment keeps the approval
             raise EOFError
         return item
 

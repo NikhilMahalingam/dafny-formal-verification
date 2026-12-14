@@ -34,11 +34,11 @@ _REPLY_FENCE = re.compile(r"\A```[A-Za-z0-9_+-]*[ \t]*\r?\n(.*?)\r?\n?```\Z", re
 
 
 class AgentStatus(StrEnum):
-    PROPOSED = "proposed"  # parsed and schema-valid
-    MALFORMED = "malformed"  # JSON invalid or schema mismatch (message kept for feedback)
-    EMPTY = "empty"  # EmptyResponse / TruncatedResponse / ContentFiltered
-    PROVIDER_UNAVAILABLE = "provider_unavailable"  # transient; the orchestrator may back off
-    PROVIDER_REJECTED = "provider_rejected"  # our request is wrong; permanent
+    PROPOSED = "proposed"  #parsed and schema-valid
+    MALFORMED = "malformed"  #JSON invalid or schema mismatch (message kept for feedback)
+    EMPTY = "empty"  #EmptyResponse / TruncatedResponse / ContentFiltered
+    PROVIDER_UNAVAILABLE = "provider_unavailable"  #transient; the orchestrator may back off
+    PROVIDER_REJECTED = "provider_rejected"  #our request is wrong; permanent
 
 
 @dataclass(frozen=True)
@@ -46,22 +46,22 @@ class CallSummary:
     """Metadata of one model call. Never holds request or response bodies."""
 
     request_id: str | None
-    model: str | None  # as reported by the server; None if no response arrived
-    usage: TokenUsage | None  # None if the server sent none
+    model: str | None  #as reported by the server; None if no response arrived
+    usage: TokenUsage | None  #None if the server sent none
     latency_seconds: float
     finish_reason: str | None
     response_id: str | None
-    error_type: str | None  # exception class name, e.g. "ProviderUnavailable"
+    error_type: str | None  #exception class name, e.g. "ProviderUnavailable"
 
 
 @dataclass(frozen=True)
 class AgentResult(Generic[R]):
-    agent: str  # "translator" | "prover" | "corrector"
+    agent: str  #"translator" | "prover" | "corrector"
     status: AgentStatus
     response: R | None
-    error: str | None  # safe to show to the model as feedback
+    error: str | None  #safe to show to the model as feedback
     call: CallSummary
-    prompt_version: str  # "<agent>-<n>+<PROMPTING_VERSION>"
+    prompt_version: str  #"<agent>-<n>+<PROMPTING_VERSION>"
 
 
 class Agent(Protocol[R_co]):
@@ -152,7 +152,7 @@ class BaseAgent(ABC, Generic[R]):
 
     def __init__(self, provider: LLMProvider, *, max_output_tokens: int | None = None) -> None:
         self.provider = provider
-        self.max_output_tokens = max_output_tokens  # None -> the provider settings' default
+        self.max_output_tokens = max_output_tokens  #None -> the provider settings' default
 
     @property
     def prompt_version(self) -> str:
@@ -188,7 +188,7 @@ class BaseAgent(ABC, Generic[R]):
                                 error="The model provider rejected the request.")
         except ProviderConfigError:
             raise
-        except ProviderError as exc:  # ProviderUnavailable, or an unclassified provider failure
+        except ProviderError as exc:  #ProviderUnavailable, or an unclassified provider failure
             call = _summary(request, exc.response, perf_counter() - started, exc)
             return self._result(AgentStatus.PROVIDER_UNAVAILABLE, call,
                                 error="The model provider was unavailable.")

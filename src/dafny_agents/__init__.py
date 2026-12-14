@@ -1,1 +1,1 @@
-"""Scaffolding for a multi-agent Dafny verification framework."""
+"""Verification, testing and repair of Dafny methods."""

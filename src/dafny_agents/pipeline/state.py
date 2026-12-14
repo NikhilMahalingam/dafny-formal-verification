@@ -1,8 +1,8 @@
-"""The pipeline state machine (06.5): Translator, Prover, Corrector, Dafny, safeguards and fuzzing.
+"""Route candidates between the agents, verifier and fuzzer.
 
-Every Dafny-, fuzzer- and clock-dependent function the loop uses comes from ``PipelineTools``, so
-tests replace them without Dafny. The provider is wrapped once in ``RecordingProvider`` (writing
-``calls.jsonl`` in the run directory) and once in a counter that sees every outbound request.
+PipelineTools supplies the clock, verifier and fuzzer so tests can replace
+them independently. Each model request counts against the budget and is
+recorded in calls.jsonl.
 """
 
 import time
@@ -77,9 +77,9 @@ class PipelineTools:
     fuzz_program: Callable[..., FuzzingResult] = fuzz_program
     git_commit: Callable[[], str | None] = records.git_commit
     dafny_version: Callable[[], str | None] = records.dafny_version
-    clock: Callable[[], float] = time.monotonic  # wall budget
-    now: Callable[[], datetime] = _utc_now  # timestamps and the run directory name
-    sleep: Callable[[float], None] = time.sleep  # provider backoff
+    clock: Callable[[], float] = time.monotonic  #wall budget
+    now: Callable[[], datetime] = _utc_now  #timestamps and the run directory name
+    sleep: Callable[[float], None] = time.sleep  #provider backoff
 
 
 @dataclass(frozen=True)
@@ -88,11 +88,11 @@ class PipelineConfig:
     allow_execution: bool = False
     fuzz_random_count: int = 100
     fuzz_seed: int = 42
-    approvals: tuple[ContractApproval, ...] = ()  # review state comes only from records matched by sha256
+    approvals: tuple[ContractApproval, ...] = ()  #review state comes only from records matched by sha256
     output_root: Path = Path("build/agent-runs")
-    reviewer: Reviewer | None = None  # asked when no approval matches (the CLI's TTY prompt)
-    prover_hints: bool = False  # ProverAgent(diagnostic_hints=...)
-    max_output_tokens: int | None = None  # per agent call; None -> the provider settings' default
+    reviewer: Reviewer | None = None  #asked when no approval matches (the CLI's TTY prompt)
+    prover_hints: bool = False  #ProverAgent(diagnostic_hints=...)
+    max_output_tokens: int | None = None  #per agent call; None -> the provider settings' default
 
     def __post_init__(self) -> None:
         if not isinstance(self.budget, Budget):
@@ -110,24 +110,24 @@ class PipelineConfig:
 @dataclass(frozen=True)
 class PipelineResult:
     status: PipelineStatus
-    final_source: str | None  # the current program when the run stopped (the best attempt)
+    final_source: str | None  #the current program when the run stopped (the best attempt)
     frozen_contract: FrozenSpecification | None
-    attempts: int  # agent attempts; a backoff retry is part of its attempt
-    usage: TokenUsage  # counted against the budget, estimates included
+    attempts: int  #agent attempts; a backoff retry is part of its attempt
+    usage: TokenUsage  #counted against the budget, estimates included
     run_dir: Path
     reason: str | None = None
     contract_reviewed: bool = False
-    tested: bool = False  # the final program passed fuzzing
-    model_calls: int = 0  # outbound requests, backoff retries included
-    diagnosis: Diagnosis | None = None  # scored Corrector diagnosis (06.5 "Diagnosis scoring")
+    tested: bool = False  #the final program passed fuzzing
+    model_calls: int = 0  #outbound requests, backoff retries included
+    diagnosis: Diagnosis | None = None  #scored Corrector diagnosis
     wall_seconds: float = 0.0
 
 
 class FuzzOutcome(StrEnum):
     PASSED = "passed"
-    FAILURES = "failures"  # behavioral: routed to the Corrector
-    UNAVAILABLE = "fuzz_unavailable"  # not a pass, not a behavioral failure
-    HARNESS_ERROR = "harness_error"  # invalid input, adapter or oracle error: the run stops
+    FAILURES = "failures"  #behavioral: routed to the Corrector
+    UNAVAILABLE = "fuzz_unavailable"  #not a pass, not a behavioral failure
+    HARNESS_ERROR = "harness_error"  #invalid input, adapter or oracle error: the run stops
 
 
 @dataclass(frozen=True)
@@ -331,7 +331,7 @@ class PipelineRun:
         self.first_diagnosis: Diagnosis | None = None
         self.adopted_diagnosis: Diagnosis | None = None
 
-    # -- plumbing ------------------------------------------------------------------------------
+    #-- plumbing
 
     @contextmanager
     def _step(self, kind: str, agent: str | None = None) -> Iterator[_Draft]:
@@ -428,7 +428,7 @@ class PipelineRun:
             self.recorder.append_approval(outcome.approval)
         return outcome
 
-    # -- repair mode: the input ----------------------------------------------------------------
+    #-- repair mode: the input
 
     def _accept_input(self) -> None:
         source = self.source
@@ -461,7 +461,7 @@ class PipelineRun:
             draft.adopted = True
             self.current, self.current_eval = source, evaluation
 
-    # -- translate mode ------------------------------------------------------------------------
+    #-- translate mode
 
     def _translate(self) -> None:
         assert self.requirements is not None and self.signature is not None
@@ -527,12 +527,12 @@ class PipelineRun:
                 draft.adopted = True
                 self.frozen, self.review = frozen, review
                 self.current, self.current_eval = program, evaluation
-                # The Prover and Corrector work under the frozen contract; Translator feedback such as
-                # "write the contract again" would contradict their rules, so their history starts empty.
+                #The Prover and Corrector work under the frozen contract; Translator feedback such as
+                #"write the contract again" would contradict their rules, so their history starts empty.
                 self.history.clear()
                 return
 
-    # -- the repair loop -----------------------------------------------------------------------
+    #-- the repair loop
 
     def _fuzz_current(self) -> FuzzVerdict:
         source = self.current
@@ -618,7 +618,7 @@ class PipelineRun:
             if self.first_diagnosis is None:
                 self.first_diagnosis = response.diagnosis
             if response.diagnosis is Diagnosis.CONTRACT_SUSPECT:
-                if response.program is not None:  # ruling 11: recorded, never adopted or evaluated
+                if response.program is not None:  #ruling 11: recorded, never adopted or evaluated
                     self._store(draft, response.program)
                 raise _Stop(PipelineStatus.NEEDS_CONTRACT_REVIEW, "the Corrector reported contract_suspect")
             program = response.program
@@ -655,7 +655,7 @@ class PipelineRun:
             if self._correct(failures):
                 escalate = False
 
-    # -- the whole run -------------------------------------------------------------------------
+    #-- the whole run
 
     def _final_status(self, stop: _Stop) -> tuple[PipelineStatus, str]:
         """A run that stops for budget while its program verifies but fails fuzzing is VERIFIED_BUT_WRONG."""
@@ -679,7 +679,7 @@ class PipelineRun:
             status, reason = self._repair_loop()
         except _Stop as stop:
             status, reason = self._final_status(stop)
-        except BaseException as exc:  # ProviderConfigError and programming errors: record, then raise
+        except BaseException as exc:  #ProviderConfigError and programming errors: record, then raise
             error = exc
             raise
         finally:

@@ -1,4 +1,4 @@
-# Virtual environments and Python caches
+#Virtual environments and Python caches
 .venv/
 venv/
 __pycache__/
@@ -9,14 +9,14 @@ __pycache__/
 .coverage
 htmlcov/
 
-# Package builds and generated Dafny output
+#Package builds and generated Dafny output
 build/
 dist/
 *.egg-info/
 generated/
 *-py/
 
-# Temporary files and editor settings
+#Temporary files and editor settings
 tmp/
 *.tmp
 *.swp
@@ -26,7 +26,7 @@ Thumbs.db
 .idea/
 .vscode/
 
-# Local secrets
+#Local secrets
 .env
 .env.*
 !.env.example

@@ -1,4 +1,4 @@
-"""Unit tests for the proof-integrity safeguard and the executable fingerprint (06.1)."""
+"""Unit tests for the proof-integrity safeguard and the executable fingerprint."""
 
 from pathlib import Path
 
@@ -67,7 +67,7 @@ def test_benchmark_sources_pass_integrity(benchmark, variant):
     assert _violations(_benchmark(benchmark, variant)) == ()
 
 
-# Forbidden constructs ------------------------------------------------------------------------------------
+#Forbidden constructs
 
 
 @pytest.mark.parametrize(
@@ -124,7 +124,7 @@ def test_crlf_positions():
         ("twostate lemma T() ensures true", "lemma T without a body at 1:10"),
         ("least predicate Q(x: int)", "predicate Q without a body at 1:7"),
         ("lemma {:axiom} A()", "lemma A without a body at 1:1"),
-        # Displays inside clauses are not bodies.
+        #Displays inside clauses are not bodies.
         ("lemma L(s: set<int>) ensures s == {1, 2}", "lemma L without a body at 1:1"),
         ("lemma L(s: seq<int>) ensures s == [1, 2]", "lemma L without a body at 1:1"),
         ("lemma L(s: multiset<int>) ensures s == multiset{1}", "lemma L without a body at 1:1"),
@@ -218,7 +218,7 @@ def test_comments_and_literals_do_not_trigger(source):
     assert _violations(source) == ()
 
 
-# Executable fingerprint ----------------------------------------------------------------------------------
+#Executable fingerprint
 
 
 @pytest.mark.parametrize("benchmark", WITH_INCOMPLETE)
@@ -268,7 +268,7 @@ def test_set_and_sequence_literals_in_annotations():
 def test_set_display_at_end_of_invariant_is_not_the_body():
     annotated = _loop("invariant {i} <= {i, n} + {}")
     assert executable_fingerprint(annotated) == executable_fingerprint(_loop())
-    assert "+" in executable_fingerprint(annotated)  # the body `total := total + i` survived
+    assert "+" in executable_fingerprint(annotated)  #the body `total := total + i` survived
 
 
 def test_statement_right_after_annotation_without_newline():
@@ -325,7 +325,7 @@ def test_loop_guard_and_body_changes_are_detected():
 
 
 def test_ambiguous_brace_in_annotation_is_not_erased():
-    # A `{` after a type-closing `>` might be the loop body; erasing up to a later block would hide it.
+    #A `{` after a type-closing `>` might be the loop body; erasing up to a later block would hide it.
     hidden = "method M(c: bool) { var e := {}; while c invariant e is set<int> { print 1; } { } }"
     honest = "method M(c: bool) { var e := {}; while c { } }"
     assert executable_fingerprint(hidden) != executable_fingerprint(honest)

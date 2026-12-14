@@ -71,7 +71,7 @@ def _random_search(config: InputConfig, rng: Random, *, present: bool) -> Argume
     else:
         values = []
         for _ in range(rng.randint(0, limit)):
-            # Draw from one fewer integer and shift past the excluded target.
+            #Draw from one fewer integer and shift past the excluded target.
             value = rng.randint(lower, upper - 1)
             values.append(value + 1 if value >= target else value)
     return values, target
@@ -120,9 +120,7 @@ def generate_inputs(
     if benchmark_id == "array_max" and max_array_length == 0:
         raise ValueError("array_max requires a positive max_array_length")
 
-    config = InputConfig(
-        benchmark_id, random_count, seed, (lower, upper), max_array_length, include_edge_cases
-    )
+    config = InputConfig(benchmark_id, random_count, seed, (lower, upper), max_array_length, include_edge_cases)
     rng = Random(seed)
     return GeneratedInputs(
         config,

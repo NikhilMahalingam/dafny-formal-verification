@@ -42,7 +42,7 @@ def test_execute_benchmark(tmp_path, benchmark, variant, wrong_outputs):
     outputs = []
 
     for index, arguments in enumerate(inputs):
-        # Exercise both the result and the generated-directory entry points.
+        #Exercise both the result and the generated-directory entry points.
         target = compiled if index == 0 else compiled.output_directory
         outcome = execute_program(target, method, arguments)
         assert outcome.status is ExecutionStatus.EXECUTED, outcome

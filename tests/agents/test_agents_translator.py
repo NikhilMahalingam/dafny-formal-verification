@@ -1,4 +1,4 @@
-"""Translator agent (06.2): prompt content, reply parsing and the shape check, with Dafny stubbed."""
+"""Translator agent: prompt content, reply parsing and the shape check, with Dafny stubbed."""
 
 import json
 import re
@@ -72,7 +72,7 @@ def freeze_calls(monkeypatch):
     return calls
 
 
-# Prompt ------------------------------------------------------------------------------------------
+#Prompt
 
 
 def test_signature_files_were_found():
@@ -137,7 +137,7 @@ def test_worked_example_follows_its_own_rules(freeze_calls):
     assert check_translation_shape(EXAMPLE_PROGRAM, "method Add(x: int, y: int) returns (sum: int)") == []
 
 
-# Replies -----------------------------------------------------------------------------------------
+#Replies
 
 
 def test_valid_reply_is_proposed():
@@ -165,7 +165,7 @@ def test_unusable_reply_is_malformed_with_feedback(reply):
     assert "json" in result.error.lower() or "program" in result.error
 
 
-# Shape check -------------------------------------------------------------------------------------
+#Shape check
 
 
 def test_correct_program_passes_and_is_frozen_once(freeze_calls):

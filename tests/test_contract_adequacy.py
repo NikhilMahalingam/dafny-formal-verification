@@ -1,4 +1,4 @@
-"""Contract adequacy (06.2): the pure parts, with Dafny stubbed out."""
+"""Contract adequacy: the pure parts, with Dafny stubbed out."""
 
 import re
 from pathlib import Path
@@ -79,7 +79,7 @@ def _diagnostic(category):
     return Diagnostic("message", category, "Verifier", "adequacy.dfy", 3, 0)
 
 
-# Preparation -------------------------------------------------------------------------------------
+#Preparation
 
 
 def test_helpers_are_renamed_apart_and_members_are_kept():
@@ -172,7 +172,7 @@ def test_method_without_results_has_only_parameters():
     assert comparison.parameters == comparison.inputs == "n: int"
 
 
-# The comparison ----------------------------------------------------------------------------------
+#The comparison
 
 
 def test_all_lemmas_hold_is_adequate():
@@ -243,7 +243,7 @@ def test_frame_subset_holds_syntactically():
     candidate = _replace(CANDIDATE, clauses=CANDIDATE.clauses + (("modifies", "modifies other"),))
     report = compare_contracts(reference, candidate, runner=Runner())
     assert report.status(AdequacyProperty.FRAME) is PropertyStatus.HOLDS
-    assert report.verdict is AdequacyVerdict.INCONCLUSIVE  # modifies: lemmas out of scope
+    assert report.verdict is AdequacyVerdict.INCONCLUSIVE  #modifies: lemmas out of scope
 
 
 def test_signature_mismatch_report_is_inconclusive():
@@ -258,7 +258,7 @@ def test_bad_timeout_is_rejected():
         compare_contracts(REFERENCE, CANDIDATE, runner=Runner(), timeout=0)
 
 
-# Reading a lemma run -----------------------------------------------------------------------------
+#Reading a lemma run
 
 
 def test_verified_lemma_holds():
@@ -315,7 +315,7 @@ def test_run_lemma_writes_the_scratch_file_and_classifies(monkeypatch):
     assert seen == [("adequacy.dfy", "lemma L() ensures true {}\n", 5)]
 
 
-# Freezing and transplants ------------------------------------------------------------------------
+#Freezing and transplants
 
 PROGRAM = """\
 method MaxInteger(first: int, second: int) returns (larger: int)

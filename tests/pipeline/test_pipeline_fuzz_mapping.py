@@ -1,4 +1,4 @@
-"""Mapping fuzzing results to pipeline outcomes (06.5 test 3), with stub ``FuzzingResult``s."""
+"""Mapping fuzzing results to pipeline outcomes, with stub ``FuzzingResult``s."""
 
 import pytest
 from pipeline_testkit import (  # noqa: F401  (no_dafny is an autouse fixture)
@@ -70,7 +70,7 @@ def test_views_come_from_arguments_actual_and_category_only():
     assert [(view.arguments, view.observed, view.outcome) for view in views] == [
         (([1, 5],), 1, "wrong_result"), (([2],), None, "runtime_error"), (([3],), None, "timeout")]
     assert all(view.expected_description == RULE for view in views)
-    assert "99" not in repr(views)  # FuzzFailure.expected never reaches a view
+    assert "99" not in repr(views)  #FuzzFailure.expected never reaches a view
 
 
 def run(tmp_path, verdicts, fuzz, script, **kwargs):

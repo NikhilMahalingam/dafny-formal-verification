@@ -1,6 +1,6 @@
 """Phase-A smoke test: no paths, variant names or benchmark IDs reach rendered prompt text.
 
-This denylist cannot catch paraphrased reference text; 06.5's differential leak test can.
+This denylist cannot catch paraphrased reference text; the differential leak test can.
 """
 
 import json
@@ -85,7 +85,7 @@ def test_rendered_prompt_has_no_paths_variant_names_or_benchmark_ids(benchmark):
     messages = _dirty_messages(benchmark)
     outcome = _outcome(messages)
 
-    # The fixtures really are dirty before rendering.
+    #The fixtures really are dirty before rendering.
     raw = "\n".join(item.message for item in outcome.diagnostics)
     assert benchmark in raw and "benchmarks/" in raw and "benchmarks\\" in raw
     assert "buggy.dfy" in outcome.raw.stdout and "requirements.md" in raw
@@ -108,4 +108,4 @@ def test_rendered_prompt_has_no_paths_variant_names_or_benchmark_ids(benchmark):
     for benchmark_id in BENCHMARK_IDS:
         assert benchmark_id not in prompt, benchmark_id
     assert set(DFY_NAME.findall(prompt)) == {"candidate.dfy"}
-    assert "a postcondition could not be proved" in prompt  # the useful text survives
+    assert "a postcondition could not be proved" in prompt  #the useful text survives

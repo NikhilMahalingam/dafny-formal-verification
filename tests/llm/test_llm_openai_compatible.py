@@ -51,13 +51,13 @@ class Transport:
 
 
 def make_provider(transport, settings=None, api_key="test-key"):
-    # The client keeps the SDK's default retry count; the provider must turn retries off itself.
+    #The client keeps the SDK's default retry count; the provider must turn retries off itself.
     client = openai.OpenAI(base_url=BASE_URL, api_key=api_key,
                            http_client=httpx2.Client(transport=httpx2.MockTransport(transport)))
     return OpenAICompatibleProvider(settings or LLMSettings(base_url=BASE_URL), client=client)
 
 
-# Request mapping
+#Request mapping
 
 
 def test_request_body_has_model_messages_json_mode_and_max_tokens():
@@ -120,7 +120,7 @@ def test_settings_model_and_key_reach_the_wire():
     assert transport.requests[-1].headers["authorization"] == "Bearer test-key"
 
 
-# Response mapping
+#Response mapping
 
 
 def test_response_mapping_with_full_usage():
@@ -157,7 +157,7 @@ def test_missing_usage_is_none():
     assert make_provider(Transport()).complete(REQUEST).usage is None
 
 
-# Error mapping
+#Error mapping
 
 
 @pytest.mark.parametrize(("status", "error"), [

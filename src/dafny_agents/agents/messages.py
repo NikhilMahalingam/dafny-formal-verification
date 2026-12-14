@@ -7,8 +7,8 @@ from ..safeguards.specification import FrozenSpecification
 from ..verification.diagnostics import VerificationOutcome
 
 CANDIDATE_NAME = "candidate.dfy"
-PROPOSAL_MAX_BYTES = 4096  # as in the repair study
-FEEDBACK_MAX_BYTES = 2500  # as in the repair study
+PROPOSAL_MAX_BYTES = 4096  #as in the repair study
+FEEDBACK_MAX_BYTES = 2500  #as in the repair study
 MESSAGE_MAX_BYTES = 1000
 SOURCE_LINE_MAX_BYTES = 200
 TRUNCATION_MARKER = "\n[Truncated for context length.]"
@@ -16,20 +16,20 @@ TRUNCATION_MARKER = "\n[Truncated for context length.]"
 _STOP = r"""\s"'<>|*?,;()\[\]{}"""
 _EXTENSIONS = "dfy|md|json|jsonl|py|txt|csv|toml|ya?ml|log|bpl|smt2|cs|dll|exe"
 _FILE = rf"[^{_STOP}:/\\]*\.(?:{_EXTENSIONS})\b"
-_NOT_AFTER_CODE = r"(?<![\w.)\]])"  # `x/y`, `a[i]/n` and `f(x)/2` are division, not paths
+_NOT_AFTER_CODE = r"(?<![\w.)\]])"  #`x/y`, `a[i]/n` and `f(x)/2` are division, not paths
 _PATH = re.compile(
     "|".join((
-        # Windows drive or extended-length path. Spaces are allowed up to a `.dfy` name.
+        #Windows drive or extended-length path. Spaces are allowed up to a `.dfy` name.
         r"(?:\\\\\?\\)?(?<![A-Za-z])[A-Za-z]:[\\/](?:[^\r\n\"'<>|*?]*?\.dfy\b|[^\s\"'<>|*?]*)",
-        # UNC path: \\server\share\...
+        #UNC path: \\server\share\...
         rf"\\\\[^{_STOP}\\]+(?:\\[^{_STOP}\\]*)+",
-        # The private roots, even without a file name: benchmarks/<id>, evaluation\
+        #The private roots, even without a file name: benchmarks/<id>, evaluation\
         rf"(?<![\w-])(?:benchmarks|evaluation)[/\\][^{_STOP}:]*",
-        # POSIX absolute or home path with at least two components, or ending in a file name.
+        #POSIX absolute or home path with at least two components, or ending in a file name.
         rf"{_NOT_AFTER_CODE}~?/[^{_STOP}:/\\]+/[^{_STOP}:]*|{_NOT_AFTER_CODE}~?/{_FILE}",
-        # Relative path that ends in a known file name: benchmarks/x/buggy.dfy, ..\x\y.md
+        #Relative path that ends in a known file name: benchmarks/x/buggy.dfy, ..\x\y.md
         rf"(?<![\w.)\]-])(?:[^{_STOP}:/\\]+[/\\])+{_FILE}",
-        # Bare Dafny or Markdown file name.
+        #Bare Dafny or Markdown file name.
         rf"(?<![\w.-])[\w.-]+\.(?:dfy|md)\b",
     ))
 )
@@ -60,20 +60,20 @@ class FuzzFailureView:
     """What an agent may see about one failing fuzz case."""
 
     arguments: tuple[object, ...]
-    observed: object | None  # return value, or None
-    outcome: str  # "wrong_result" | "runtime_error" | "timeout"
-    expected_description: str  # the oracle's acceptance rule in words
+    observed: object | None  #return value, or None
+    outcome: str  #"wrong_result" | "runtime_error" | "timeout"
+    expected_description: str  #the oracle's acceptance rule in words
 
 
 @dataclass(frozen=True)
 class DiagnosticView:
     """One Dafny diagnostic, located in ``candidate.dfy``. Positions are as Dafny reports them."""
 
-    line: int | None  # 1-based
-    column: int | None  # 0-based
+    line: int | None  #1-based
+    column: int | None  #0-based
     category: str
-    message: str  # paths replaced by candidate.dfy
-    source_line: str | None  # the candidate line that ``line`` points to
+    message: str  #paths replaced by candidate.dfy
+    source_line: str | None  #the candidate line that ``line`` points to
 
 
 def diagnostics_view(outcome: VerificationOutcome, source: str) -> tuple[DiagnosticView, ...]:
@@ -101,13 +101,13 @@ class AttemptSummary:
 
     Paths in the feedback are scrubbed before truncation; the proposal is kept verbatim."""
 
-    proposal: str | None  # None when the attempt produced no program
+    proposal: str | None  #None when the attempt produced no program
     feedback: str
 
     def __post_init__(self) -> None:
         if self.proposal is not None:
             object.__setattr__(self, "proposal", truncate_utf8(self.proposal, PROPOSAL_MAX_BYTES))
-        feedback = truncate_utf8(scrub_paths(self.feedback), FEEDBACK_MAX_BYTES)  # scrub, then cut
+        feedback = truncate_utf8(scrub_paths(self.feedback), FEEDBACK_MAX_BYTES)  #scrub, then cut
         object.__setattr__(self, "feedback", feedback)
 
 
@@ -116,10 +116,10 @@ class AgentInput:
     """Everything an agent may see. There is deliberately no field for the manifest,
     the classification, a reference source, a benchmark ID or any path."""
 
-    requirements: str | None  # English requirements
-    signature: str | None  # required method signature
-    candidate_source: str | None  # current program, presented as candidate.dfy
+    requirements: str | None  #English requirements
+    signature: str | None  #required method signature
+    candidate_source: str | None  #current program, presented as candidate.dfy
     frozen_contract: FrozenSpecification | None
     diagnostics: tuple[DiagnosticView, ...] = ()
     fuzz_failures: tuple[FuzzFailureView, ...] = ()
-    history: tuple[AttemptSummary, ...] = ()  # earlier proposals plus feedback in this run
+    history: tuple[AttemptSummary, ...] = ()  #earlier proposals plus feedback in this run

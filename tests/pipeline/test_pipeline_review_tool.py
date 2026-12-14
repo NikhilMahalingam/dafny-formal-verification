@@ -99,11 +99,11 @@ def test_each_distinct_contract_is_shown_and_asked_once(tmp_path, capsys):
     read = answers("y", "Y", "n")
     assert run(root, read, "--reviewer", "Chenhao") == 0
     out = capsys.readouterr().out
-    assert len(read.prompts) == 3  # a; b; c (the incomplete variant freezes differently)
+    assert len(read.prompts) == 3  #a; b; c (the incomplete variant freezes differently)
     for tag in "abc":
         assert render_contract(contract(tag)) in out and contract(tag).sha256 in out
     assert "== max_integer (verified, buggy) ==" in out
-    assert "== array_max (verified, buggy) ==" in out  # the reference comes first
+    assert "== array_max (verified, buggy) ==" in out  #the reference comes first
     assert "== array_max (incomplete) ==" in out
     records = json.loads(output(root).read_text(encoding="utf-8"))
     assert records == [

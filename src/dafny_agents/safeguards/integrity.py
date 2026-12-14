@@ -1,4 +1,4 @@
-"""Proof-integrity safeguard: forbidden constructs and the executable fingerprint (06.1).
+"""Proof-integrity safeguard: forbidden constructs and the executable fingerprint.
 
 Both functions work on tokens, never on raw text, so comments and string or character literals cannot
 trigger a rule. Where a brace or a header is ambiguous, ``check_integrity`` reports a violation and
@@ -17,7 +17,7 @@ class IntegrityCheck:
     """Result of ``check_integrity``. ``violations`` are short, path-free reasons."""
 
     ok: bool
-    violations: tuple[str, ...]  # e.g. "assume statement at 12:5", "attribute {:verify false} at 3:1"
+    violations: tuple[str, ...]  #e.g. "assume statement at 12:5", "attribute {:verify false} at 3:1"
 
 
 class _MalformedSource(ValueError):
@@ -36,13 +36,13 @@ class _Token:
 
 
 class _Stop(StrEnum):
-    BODY = "body"              # a block `{ ... }` closes the header
-    NONE = "none"              # the header ended without a block
-    QUANTIFIER = "quantifier"  # a `::` showed that a `forall` is an expression
+    BODY = "body"              #a block `{ ... }` closes the header
+    NONE = "none"              #the header ended without a block
+    QUANTIFIER = "quantifier"  #a `::` showed that a `forall` is an expression
 
 
-# Same approach as ``specification._TOKEN``, with numbers and multi-character operators kept whole and only
-# ASCII whitespace skipped, so that every other non-ASCII character becomes a token of its own.
+#Same approach as ``specification._TOKEN``, with numbers and multi-character operators kept whole and only
+#ASCII whitespace skipped, so that every other non-ASCII character becomes a token of its own.
 _TOKEN = re.compile(
     r"""//[^\r\n]*|/\*|@"(?:[^"]|"")*"|"(?:[^"\\\r\n]|\\[^\r\n])*"|'(?:[^'\\\r\n]|\\[^\r\n])*'"""
     r"""|0[xX][0-9a-fA-F_]+|[0-9][0-9_]*(?:\.[0-9][0-9_]*)?|[a-zA-Z_?][a-zA-Z0-9_?']*"""
@@ -69,26 +69,26 @@ _MODIFIERS = frozenset({"ghost", "static", "opaque", "abstract", "twostate", "le
 _HEADER_CLAUSES = frozenset({"requires", "ensures", "reads", "modifies", "decreases"})
 _LOOP_CLAUSES = frozenset({"invariant", "decreases", "modifies"})
 _ERASED_LOOP_CLAUSES = frozenset({"invariant", "decreases"})
-# Keywords that can only start a statement; an expression never contains them.
+#Keywords that can only start a statement; an expression never contains them.
 _STATEMENT_ONLY = frozenset({
     "while", "for", "return", "print", "break", "continue", "label", "modify", "yield",
 })
-# Words that start an expression and are followed by another operand.
+#Words that start an expression and are followed by another operand.
 _PREFIX_WORDS = frozenset({
     "if", "var", "forall", "exists", "match", "set", "iset", "map", "imap", "multiset", "seq", "calc",
     "assert", "assume", "expect", "reveal",
 })
-# Words that sit between two operands, like an infix operator.
+#Words that sit between two operands, like an infix operator.
 _OPERATOR_WORDS = frozenset({
     "in", "then", "else", "is", "as", "to", "downto", "returns", "case", "by", "invariant", "ensures",
     "requires", "reads", "modifies", "decreases",
 })
 _BINDERS = frozenset({"forall", "exists", "set", "iset", "map", "imap"})
-# Tokens after which a `{` opens a block that keeps the expression going (calc steps and `by` proofs).
+#Tokens after which a `{` opens a block that keeps the expression going (calc steps and `by` proofs).
 _BLOCK_PREFIXES = frozenset({"calc", "by"})
-# Proof constructs that may carry ghost code; an annotation that contains one is never erased.
+#Proof constructs that may carry ghost code; an annotation that contains one is never erased.
 _PROOF_WORDS = frozenset({"by", "calc", "ghost"})
-# Words after which a top-level `{` inside an erased annotation can only open a display.
+#Words after which a top-level `{` inside an erased annotation can only open a display.
 _DISPLAY_AFTER = frozenset({"in", "then", "else", "assert"}) | _LOOP_CLAUSES
 
 
@@ -137,7 +137,7 @@ def executable_fingerprint(source: str) -> tuple[str, ...]:
     return tuple(token.text for token, gone in zip(tokens, erased) if not gone)
 
 
-# Tokens and positions -------------------------------------------------------------------------------------
+#Tokens and positions
 
 
 def _tokenize(source: str) -> list[_Token]:
@@ -210,7 +210,7 @@ def _starts_declaration(tokens: list[_Token], index: int) -> bool:
     return text in _DECLARATION_STARTS
 
 
-# Rules ----------------------------------------------------------------------------------------------------
+#Rules
 
 
 def _token_violation(tokens: list[_Token], index: int) -> str | None:
@@ -219,7 +219,7 @@ def _token_violation(tokens: list[_Token], index: int) -> str | None:
         return _FORBIDDEN_WORDS[text]
     if _is_attribute(tokens, index):
         return f"attribute {_attribute_text(tokens, index, _attribute_end(tokens, index) - 1)}"
-    if text == "@" and _text(tokens, index - 1) not in ("old", "unchanged", "fresh"):  # not `old@L(e)`
+    if text == "@" and _text(tokens, index - 1) not in ("old", "unchanged", "fresh"):  #not `old@L(e)`
         name = _text(tokens, index + 1)
         return f"attribute @{name}" if _is_word(name) else "attribute @"
     if text == "decreases":
@@ -237,7 +237,7 @@ def _structure_violation(tokens: list[_Token], pairs: dict[int, int], index: int
     text = tokens[index].text
     if text in _DECLARATION_KINDS:
         if text == "method" and _text(tokens, index - 1) in ("function", "predicate", "by"):
-            return None  # `function method` is one header; `by method` always has its block
+            return None  #`function method` is one header; `by method` always has its block
         if _declaration_body(tokens, pairs, index) is None:
             name = _declaration_name(tokens, index)
             return f"{text} {name} without a body" if name else f"{text} without a body"
@@ -292,8 +292,8 @@ def _declaration_body(tokens: list[_Token], pairs: dict[int, int], index: int) -
     position = index + 1
     if _text(tokens, position) == "method" and tokens[index].text in ("function", "predicate"):
         position += 1
-    # The signature (name, type parameters, parameters, result) holds no expression outside its groups,
-    # so its first plain `{` is the body.
+    #The signature (name, type parameters, parameters, result) holds no expression outside its groups,
+    #so its first plain `{` is the body.
     while position < len(tokens):
         text = tokens[position].text
         if _is_attribute(tokens, position):
@@ -317,8 +317,8 @@ def _loop_header(tokens: list[_Token], pairs: dict[int, int], index: int) -> tup
     start = index + 1
     following = _text(tokens, start)
     if following == "{" and _text(tokens, start + 1) == "case":
-        return start, _Stop.BODY  # `while { case ... }` alternatives
-    # A loop without a guard has alternatives, so its block starts with `case`.
+        return start, _Stop.BODY  #`while { case ... }` alternatives
+    #A loop without a guard has alternatives, so its block starts with `case`.
     return _scan_expression(tokens, pairs, start, case_body=following in _LOOP_CLAUSES)
 
 
@@ -339,9 +339,9 @@ def _scan_expression(
     starts with `case` is a `match` body unless ``case_body`` is set.
     """
     expecting = True
-    bars = 0          # open `|...|` cardinality bars
-    ranges = 0        # binders whose `|` range bar has not been seen
-    colons = 0        # binders whose `::` has not been seen
+    bars = 0          #open `|...|` cardinality bars
+    ranges = 0        #binders whose `|` range bar has not been seen
+    colons = 0        #binders whose `::` has not been seen
     while index < len(tokens):
         text = tokens[index].text
         if _is_attribute(tokens, index):
@@ -357,11 +357,11 @@ def _scan_expression(
             index = pairs[index] + 1
             continue
         if text in ("(", "["):
-            expecting = False  # a parenthesised operand, a call or an index
+            expecting = False  #a parenthesised operand, a call or an index
             index = pairs[index] + 1
             continue
         if text == "*" and expecting:
-            expecting = False  # the `*` of `reads *`, `while *` or `decreases *`
+            expecting = False  #the `*` of `reads *`, `while *` or `decreases *`
         elif text == "|":
             if expecting:
                 bars += 1
@@ -389,12 +389,12 @@ def _scan_expression(
             else:
                 expecting = False
         else:
-            expecting = True  # an operator, punctuation or a clause keyword
+            expecting = True  #an operator, punctuation or a clause keyword
         index += 1
     return index, _Stop.NONE
 
 
-# Fingerprint erasure --------------------------------------------------------------------------------------
+#Fingerprint erasure
 
 
 def _erase_loop_annotations(
@@ -403,7 +403,7 @@ def _erase_loop_annotations(
     """Erase `invariant` and `decreases` clauses between a loop's guard and its body block."""
     body, kind = _loop_header(tokens, pairs, index)
     if kind is not _Stop.BODY:
-        return  # no recognisable body: keep everything (fail closed)
+        return  #no recognisable body: keep everything (fail closed)
     clauses = []
     position = index + 1
     while position < body:
@@ -417,7 +417,7 @@ def _erase_loop_annotations(
 
 def _erase_assert(tokens: list[_Token], pairs: dict[int, int], index: int, erased: list[bool]) -> None:
     """Erase `assert <expr>;` (an `assert ... by { ... }` is kept)."""
-    pending = 0  # nested `var` lets and statement-expressions, each closed by its own `;`
+    pending = 0  #nested `var` lets and statement-expressions, each closed by its own `;`
     position = index + 1
     while position < len(tokens):
         text = tokens[position].text
@@ -450,7 +450,7 @@ def _erasable(tokens: list[_Token], pairs: dict[int, int], start: int, end: int)
         if text == "forall" and _scan_expression(tokens, pairs, position + 1, quantifier=True)[1] is not (
             _Stop.QUANTIFIER
         ):
-            return False  # a forall statement inside an expression
+            return False  #a forall statement inside an expression
         if text == "{" and depth == 0 and not _is_attribute(tokens, position):
             if not _opens_display(tokens, position):
                 return False

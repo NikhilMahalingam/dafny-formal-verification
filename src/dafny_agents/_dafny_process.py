@@ -41,7 +41,7 @@ def _attach_windows_job(pid: int) -> WindowsJob | None:
     try:
         return WindowsJob(pid)
     except OSError:
-        # Restricted Windows environments can reject nested jobs.
+        #Restricted Windows environments can reject nested jobs.
         return None
 
 
@@ -53,7 +53,7 @@ def _stop_process_tree(
         try:
             job.terminate()
         except OSError:
-            job = None  # Try taskkill if native termination fails.
+            job = None  #Try taskkill if native termination fails.
 
     try:
         if job is None and os.name == "nt":
@@ -77,7 +77,7 @@ def _stop_process_tree(
         elif job is None:
             os.killpg(process.pid, signal.SIGKILL)
     except ProcessLookupError:
-        pass  # The process group has already exited.
+        pass  #The process group has already exited.
     except (OSError, subprocess.TimeoutExpired) as exc:
         error = f"Could not stop the {tool_name} process tree: {exc}"
 
@@ -129,7 +129,7 @@ def run_process(
     """Capture unparsed output and stop the process tree on timeout."""
     started = perf_counter()
     try:
-        # Files retain partial output without waiting for every child to close a pipe.
+        #Files retain partial output without waiting for every child to close a pipe.
         with TemporaryFile() as stdout, TemporaryFile() as stderr:
             try:
                 process = subprocess.Popen(

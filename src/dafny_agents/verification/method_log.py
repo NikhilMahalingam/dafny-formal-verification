@@ -36,9 +36,9 @@ class MethodLogError(ValueError):
 class MethodResult:
     """One row of the log: an implementation, the kind of check and Dafny's outcome."""
 
-    name: str  # e.g. "ArrayMax"
-    kind: str  # "correctness" | "well-formedness" (other text is kept as Dafny wrote it)
-    outcome: str  # "Passed" | "Failed" | as Dafny wrote it
+    name: str  #e.g. "ArrayMax"
+    kind: str  #"correctness" | "well-formedness" (other text is kept as Dafny wrote it)
+    outcome: str  #"Passed" | "Failed" | as Dafny wrote it
 
     @property
     def passed(self) -> bool:

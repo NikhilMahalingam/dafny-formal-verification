@@ -1,4 +1,4 @@
-"""Budget accounting and stop conditions (06.5 test 2), with stubbed Dafny."""
+"""Budget accounting and stop conditions, with stubbed Dafny."""
 
 import json
 
@@ -46,7 +46,7 @@ def test_max_model_calls_ends_the_run(tmp_path):
                               Budget(max_model_calls=2, prover_attempts=0))
     assert result.status is PipelineStatus.BUDGET_EXHAUSTED and result.reason == "max_model_calls"
     assert result.model_calls == 2 and provider.remaining == 0
-    assert result.final_source == BUGGY  # the best attempt is kept
+    assert result.final_source == BUGGY  #the best attempt is kept
 
 
 def test_max_total_tokens_ends_the_run(tmp_path):
@@ -68,7 +68,7 @@ def test_wall_time_ends_the_run_before_the_next_step(tmp_path):
     result, provider, _ = run(tmp_path, [], Budget(max_wall_seconds=10), stubs=stubs)
     assert result.status is PipelineStatus.BUDGET_EXHAUSTED and result.reason == "max_wall_seconds"
     assert provider.requests == []
-    assert result.wall_seconds >= 1000  # the record shows the real overrun
+    assert result.wall_seconds >= 1000  #the record shows the real overrun
 
 
 @pytest.mark.parametrize(("budget", "script", "reason"), [
@@ -97,7 +97,7 @@ def test_a_malformed_reply_counts_as_an_attempt_and_its_tokens_count(tmp_path):
     assert steps[1]["agent_status"] == "malformed"
     assert result.attempts == 2 and result.status is PipelineStatus.VERIFIED_UNREVIEWED_CONTRACT
     assert result.usage.input_tokens >= 100 and steps[1]["calls"][0]["usage"]["output_tokens"] == 7
-    assert "not valid json" in provider.requests[1].messages[-1].content  # the error became feedback
+    assert "not valid json" in provider.requests[1].messages[-1].content  #the error became feedback
 
 
 @pytest.mark.parametrize("error", [ProviderUnavailable("down"), ProviderError("not a chat completion")])

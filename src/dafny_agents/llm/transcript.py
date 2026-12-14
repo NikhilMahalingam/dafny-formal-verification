@@ -14,11 +14,11 @@ from .types import ChatRequest, ChatResponse, LLMProvider
 @dataclass(frozen=True)
 class CallRecord:
     request_id: str | None
-    settings: dict  # LLMSettings as a dict: api_key_env holds the variable name, never the key
+    settings: dict  #LLMSettings as a dict: api_key_env holds the variable name, never the key
     messages: list[dict]
-    response: dict | None  # ChatResponse as a dict; also the partial response of a failed call
-    error: dict | None  # {"type": ..., "message": ...}
-    started_at: str  # ISO-8601 UTC
+    response: dict | None  #ChatResponse as a dict; also the partial response of a failed call
+    error: dict | None  #{"type": ..., "message": ...}
+    started_at: str  #ISO-8601 UTC
     latency_seconds: float | None
 
     def to_json(self) -> str:

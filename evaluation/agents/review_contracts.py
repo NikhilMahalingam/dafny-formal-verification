@@ -1,4 +1,4 @@
-"""Review the benchmark contracts and write ``evaluation/agents/reviewed_contracts.json`` (06.5).
+"""Review the benchmark contracts and write ``evaluation/agents/reviewed_contracts.json``.
 
 Run it yourself, in a terminal: it freezes each benchmark's reference contract (and any variant
 whose contract freezes differently), prints it exactly as frozen, and asks y/N. Approved

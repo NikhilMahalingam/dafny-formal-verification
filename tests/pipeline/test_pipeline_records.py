@@ -1,4 +1,4 @@
-"""Run records (06.5 test 6): completeness, create-new writes, no key, replay without model calls."""
+"""Run records: completeness, create-new writes, no key, replay without model calls."""
 
 import json
 import subprocess
@@ -100,7 +100,7 @@ def test_a_run_directory_is_never_reused(tmp_path):
     first, _ = busy_run(tmp_path)
     before = {path: path.read_bytes() for path in first.run_dir.rglob("*") if path.is_file()}
     with pytest.raises(FileExistsError):
-        busy_run(tmp_path)  # same clock, same run id
+        busy_run(tmp_path)  #same clock, same run id
     assert {path: path.read_bytes() for path in first.run_dir.rglob("*") if path.is_file()} == before
 
 

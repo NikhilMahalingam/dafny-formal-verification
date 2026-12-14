@@ -1,4 +1,4 @@
-"""Public entry points (06.5): ``run_translate`` and ``run_repair``.
+"""Public entry points: ``run_translate`` and ``run_repair``.
 
 ``oracle_id`` selects a fuzzing oracle and its rule text; it is the only benchmark-specific
 value accepted and never reaches a prompt. The provider is wrapped in ``RecordingProvider``

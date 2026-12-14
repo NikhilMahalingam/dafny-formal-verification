@@ -111,7 +111,7 @@ def test_resolver_failure_in_the_contract_check_is_unavailable_without_paths():
 def test_empty_method_with_a_helper_has_no_obligations(frozen):
     contract = freeze_specification(EMPTY_METHOD_WITH_HELPER) if frozen else None
     result = evaluate_candidate(EMPTY_METHOD_WITH_HELPER, frozen_contract=contract)
-    assert result.outcome.verified_count == 1  # the file summary says "1 verified"
+    assert result.outcome.verified_count == 1  #the file summary says "1 verified"
     assert result.verdict is CandidateVerdict.NO_OBLIGATIONS
     assert result.target_method == "M"
     _assert_model_safe(result.feedback)
@@ -120,7 +120,7 @@ def test_empty_method_with_a_helper_has_no_obligations(frozen):
 def test_requires_false_contract_is_vacuous_while_a_normal_contract_is_not():
     vacuous = check_contract_vacuity(freeze_specification(VACUOUS), VACUOUS)
     assert vacuous.status is VacuityStatus.VACUOUS and not vacuous.ok
-    # Without the probe, the vacuous program itself would be accepted.
+    #Without the probe, the vacuous program itself would be accepted.
     assert evaluate_candidate(VACUOUS, frozen_contract=None).verdict is CandidateVerdict.VERIFIED
 
     for benchmark in ("max_integer", "array_max", "linear_search"):

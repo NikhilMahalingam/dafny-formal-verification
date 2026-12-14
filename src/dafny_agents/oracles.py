@@ -1,16 +1,9 @@
-"""Check benchmark results independently of the Dafny implementations.
-
-Invalid inputs raise TypeError or ValueError. With valid inputs, a wrong
-result, including a non-integer result, returns False.
-"""
-
+#Check benchmark results independently of the Dafny implementations.
 from collections.abc import Mapping, Sequence
 from types import MappingProxyType
 
 
-# The acceptance rule of each benchmark's oracle in plain English, keyed by benchmark ID.
-# The orchestrator looks a rule up and passes only the text to an agent (as
-# ``FuzzFailureView.expected_description``); the ID itself never reaches a prompt.
+#Send only the rule text to the agent so prompts contain no benchmark IDs.
 ORACLE_RULES: Mapping[str, str] = MappingProxyType({
     "max_integer": "the larger of first and second (their shared value when they are equal)",
     "array_max": "the largest element of values",
@@ -19,6 +12,7 @@ ORACLE_RULES: Mapping[str, str] = MappingProxyType({
 
 
 def _require_integer(value: object, name: str) -> None:
+    #bool is a subclass of int in Python, but not a Dafny integer
     if type(value) is not int:
         raise TypeError(f"{name} must be an integer")
 

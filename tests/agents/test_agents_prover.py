@@ -1,4 +1,4 @@
-"""Prover agent (06.3) with FakeProvider: prompt sections, diagnostics, history, parsing, hints."""
+"""Prover agent with FakeProvider: prompt sections, diagnostics, history, parsing, hints."""
 
 import json
 import re
@@ -110,7 +110,7 @@ def test_messages_are_one_system_and_one_user_message():
     assert system.startswith(SYSTEM_PREAMBLE)
     for section in ("Your task", "Rules", "How to write the proof", "Example", "Reply format"):
         assert f"\n{section}\n" in system, section
-    # The fixed text is the same for every task; the task text lives in the user message.
+    #The fixed text is the same for every task; the task text lives in the user message.
     _, other = _messages(_task(candidate_source=REPLY_PROGRAM, diagnostics=(), history=()))
     assert other[0].content == system
     assert SOURCE.splitlines()[0] not in system
@@ -159,7 +159,7 @@ def test_no_leak_words_in_the_prompt():
         assert fragment not in text, fragment
     for benchmark_id in BENCHMARK_IDS:
         assert benchmark_id not in text, benchmark_id
-    for name in ("ArrayMax", "LinearSearch", "MaxInteger"):  # the toy example is no benchmark
+    for name in ("ArrayMax", "LinearSearch", "MaxInteger"):  #the toy example is no benchmark
         assert name not in text, name
 
 
@@ -230,7 +230,7 @@ def test_toy_example_is_annotation_only():
     assert check_integrity(EXAMPLE_BEFORE).ok and check_integrity(EXAMPLE_AFTER).ok
     assert executable_fingerprint(EXAMPLE_BEFORE) == executable_fingerprint(EXAMPLE_AFTER)
     assert "SumOfOdds" in ProverAgent(FakeProvider([])).system_prompt()
-    assert "SumOfOdds" not in ProverResponse.EXAMPLE  # a second toy, not the json example again
+    assert "SumOfOdds" not in ProverResponse.EXAMPLE  #a second toy, not the json example again
 
 
 def _view(category, line=3):
@@ -247,7 +247,7 @@ def test_hint_helper_maps_categories_in_first_seen_order_without_duplicates():
     assert suggest_from_diagnostics([_view("resolution"), _view("verification")]) == ()
 
 
-def test_hint_helper_texts_match_the_plan():
+def test_prover_hint_texts():
     assert "0 <= i <= a.Length" in DIAGNOSTIC_HINTS["bounds"]
     assert "decreases" in DIAGNOSTIC_HINTS["termination"]
     assert "too strong" in DIAGNOSTIC_HINTS["invariant_maintenance"]

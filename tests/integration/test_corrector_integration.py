@@ -1,4 +1,4 @@
-"""Corrector (06.4) scripted replies on each benchmark's failing variant, checked with Dafny 4.11.
+"""Corrector scripted replies on each benchmark's failing variant, checked with Dafny 4.11.
 
 The frozen contract is ``freeze_specification(<buggy source>)``. Replies:
 (a) the reference fix verifies, (b) a weakened ensures is a contract change,
@@ -44,7 +44,7 @@ def case(request):
     source = _read(benchmark, "buggy")
     frozen = freeze_specification(source)
     reference = _read(benchmark, "verified")
-    assert freeze_specification(reference).sha256 == frozen.sha256  # same reviewed contract
+    assert freeze_specification(reference).sha256 == frozen.sha256  #same reviewed contract
     current = evaluate_candidate(source, frozen_contract=frozen)
     assert current.verdict is CandidateVerdict.VERIFICATION_FAILED, current.feedback
     task = AgentInput(
@@ -85,7 +85,7 @@ def test_b_weakened_ensures_is_a_contract_change(case):
     evaluation = evaluate_candidate(result.response.program, frozen_contract=frozen)
     assert evaluation.verdict is CandidateVerdict.CONTRACT_CHANGED, evaluation.feedback
     assert "ensures" in evaluation.specification.changes
-    assert evaluation.outcome is None  # rejected before Dafny verified anything
+    assert evaluation.outcome is None  #rejected before Dafny verified anything
 
 
 def test_c_renamed_method_is_a_contract_change(case):
@@ -115,7 +115,7 @@ def _forbidden(name):
 
 
 def test_d_contract_suspect_without_program_never_reaches_dafny(case, monkeypatch):
-    _, _, _, task = case  # the contract was frozen above, before the stubs go in
+    _, _, _, task = case  #the contract was frozen above, before the stubs go in
     for owner, attribute in [
         (candidate, "evaluate_candidate"), (agents_package, "evaluate_candidate"),
         (candidate, "check_specification"), (candidate, "_run_dafny_on"),

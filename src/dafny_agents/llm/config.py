@@ -19,14 +19,14 @@ Thinking = Literal["enabled", "disabled", "provider_default"]
 class LLMSettings:
     base_url: str = "https://api.deepseek.com"
     model: str = "deepseek-flash"
-    api_key_env: str = "LLM_API_KEY"  # name of the variable, never the key
+    api_key_env: str = "LLM_API_KEY"  #name of the variable, never the key
     thinking: Thinking = "disabled"
     reasoning_effort: str | None = None
-    temperature: float | None = 0.0  # ignored by DeepSeek in thinking mode
+    temperature: float | None = 0.0  #ignored by DeepSeek in thinking mode
     max_output_tokens: int = 4096
     timeout_seconds: float = 120
-    max_retries: int = 0  # one complete() = one HTTP request; the orchestrator owns retries
-    extra_body: Mapping[str, object] = field(default_factory=dict)  # vendor options escape hatch
+    max_retries: int = 0  #one complete() = one HTTP request; the orchestrator owns retries
+    extra_body: Mapping[str, object] = field(default_factory=dict)  #vendor options escape hatch
 
 
 _THINKING_VALUES = ("enabled", "disabled", "provider_default")

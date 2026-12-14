@@ -1,4 +1,4 @@
-"""Contract review (06.5): a frozen contract counts as reviewed only when an approval matches its sha256.
+"""Contract review: a frozen contract counts as reviewed only when an approval matches its sha256.
 
 Review state comes from two places only: approval records passed in (an approvals file, or the
 evaluation harness's reviewed contracts) and an optional reviewer callback (the CLI's TTY prompt).
@@ -15,8 +15,8 @@ from pathlib import Path
 
 from ..safeguards.specification import FrozenSpecification
 
-HOW_INTERACTIVE = "interactive"  # the reviewer callback (part B: the --approve-spec TTY prompt)
-HOW_APPROVALS = "approvals"  # a matching entry among PipelineConfig.approvals
+HOW_INTERACTIVE = "interactive"  #the reviewer callback (part B: the --approve-spec TTY prompt)
+HOW_APPROVALS = "approvals"  #a matching entry among PipelineConfig.approvals
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
@@ -26,8 +26,8 @@ class ContractApproval:
 
     sha256: str
     reviewer: str
-    timestamp: str  # ISO-8601 UTC
-    how: str  # e.g. "interactive", "approvals_file", "reviewed_contracts"
+    timestamp: str  #ISO-8601 UTC
+    how: str  #e.g. "interactive", "approvals_file", "reviewed_contracts"
 
     def __post_init__(self) -> None:
         if not isinstance(self.sha256, str) or not _SHA256.fullmatch(self.sha256):
@@ -64,18 +64,18 @@ type Reviewer = Callable[[FrozenSpecification], ReviewDecision]
 class ReviewState(StrEnum):
     APPROVED = "approved"
     DECLINED = "declined"
-    UNAVAILABLE = "unavailable"  # no matching approval and no reviewer
+    UNAVAILABLE = "unavailable"  #no matching approval and no reviewer
 
 
 @dataclass(frozen=True)
 class ReviewOutcome:
     state: ReviewState
     sha256: str
-    approval: ContractApproval | None  # set when APPROVED
+    approval: ContractApproval | None  #set when APPROVED
     reviewer: str | None
     comment: str | None
     timestamp: str
-    how: str | None  # "approvals" or "interactive"; None when UNAVAILABLE
+    how: str | None  #"approvals" or "interactive"; None when UNAVAILABLE
 
     @property
     def reviewed(self) -> bool:

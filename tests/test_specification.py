@@ -37,7 +37,7 @@ method Update(values: array<int>, n: int) returns (r: int)
 
 @pytest.fixture
 def frozen(monkeypatch):
-    # This fixture already follows Dafny's parsed layout. Live tests exercise the real printer.
+    #This fixture already follows Dafny's parsed layout. Live tests exercise the real printer.
     monkeypatch.setattr(specification, "_parsed_source", lambda source: source)
     return freeze_specification(ORIGINAL)
 

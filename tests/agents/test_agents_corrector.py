@@ -1,4 +1,4 @@
-"""Corrector agent (06.4) with FakeProvider: no key, no network, no Dafny."""
+"""Corrector agent with FakeProvider: no key, no network, no Dafny."""
 
 import json
 import re
@@ -23,7 +23,7 @@ FRAGMENTS = ("benchmarks/", "benchmarks\\", "evaluation/", "evaluation\\", "requ
              "classification", "incomplete_proof", "buggy", "reference")
 DFY_NAME = re.compile(r"[\w.-]+\.dfy")
 
-# Hand-built copies of freeze_specification(<buggy.dfy>), so these tests never run Dafny.
+#Hand-built copies of freeze_specification(<buggy.dfy>), so these tests never run Dafny.
 CONTRACTS = {
     "max_integer": FrozenSpecification(
         "MaxInteger", "method MaxInteger(first: int, second: int) returns (larger: int)",
@@ -42,7 +42,7 @@ CONTRACTS = {
                      "    0 <= position < values.Length ==> values[position] != target")),
         (), "2" * 64),
 }
-# One concrete counterexample per buggy benchmark, as the fuzzer would report it.
+#One concrete counterexample per buggy benchmark, as the fuzzer would report it.
 COUNTEREXAMPLES = {
     "max_integer": ((1, 2), 1),
     "array_max": (([1, 5],), 1),
@@ -90,8 +90,8 @@ def test_repair_diagnoses_parse_with_a_program(diagnosis):
     assert len(provider.requests) == 1 and provider.requests[0].json_mode
     assert provider.requests[0].request_id == "repair-1"
     assert result.status is AgentStatus.PROPOSED and result.agent == "corrector"
-    assert result.response.diagnosis is diagnosis  # captured for 06.5 scoring
-    assert result.response.program == PROGRAM  # fence stripped
+    assert result.response.diagnosis is diagnosis  #captured for scoring
+    assert result.response.program == PROGRAM  #fence stripped
 
 
 @pytest.mark.parametrize("program", [None, ...])
@@ -116,7 +116,7 @@ def test_program_is_required_for_every_other_diagnosis(diagnosis, program):
 
 
 @pytest.mark.parametrize("content", [
-    _reply("incomplete_proof"),  # a manifest classification is not a diagnosis
+    _reply("incomplete_proof"),  #a manifest classification is not a diagnosis
     json.dumps({"diagnosis": "both", "explanation": "x", "program": PROGRAM, "extra": 1}),
     _reply("both", "   "),
 ])
@@ -152,14 +152,14 @@ def test_prompt_sections_in_order():
     messages = CorrectorAgent(FakeProvider([])).build_messages(task)
     system, user = messages[0].content, _user(messages)
 
-    assert "single standalone method" in system  # the shared preamble
+    assert "single standalone method" in system  #the shared preamble
     assert "authoritative" in system and "null" in system
     titles = ["Task\n", "authoritative; do not change it", CONTRACT_TITLE, "Requirements\nReturn one.",
               "Candidate\ncandidate.dfy\n```dafny", "Dafny diagnostics\n1. candidate.dfy line 5, column 3",
               "Failing test cases\n", "How to decide\n", "Reply format\n", "Earlier attempts\n"]
     positions = [user.index(title) for title in titles]
     assert positions == sorted(positions)
-    assert "```dafny\nmethod M() returns (r: int)\n  ensures r == 1\n```" in user  # contract, no body
+    assert "```dafny\nmethod M() returns (r: int)\n  ensures r == 1\n```" in user  #contract, no body
     assert "Prefer the smallest edit" in user
     for value in Diagnosis:
         assert value.value in user

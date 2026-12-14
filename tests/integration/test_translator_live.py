@@ -1,4 +1,4 @@
-"""One live Translator run on max_integer (06.2). Recorded for calibration, not asserted.
+"""One live Translator run on max_integer. Recorded for calibration, not asserted.
 
 Needs ``LLM_API_KEY`` and Dafny on PATH. Run with ``pytest -s -m llm_live`` to see the record line.
 """

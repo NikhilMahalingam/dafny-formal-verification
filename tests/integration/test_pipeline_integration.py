@@ -1,4 +1,4 @@
-"""Full pipeline runs on Dafny 4.11 with scripted ``FakeProvider`` replies (06.5 acceptance).
+"""Full pipeline runs on Dafny 4.11 with scripted ``FakeProvider`` replies.
 
 Repairs of every ``buggy.dfy`` and ``incomplete.dfy``: with an approval matching the frozen
 contract they reach ``VERIFIED_UNTESTED`` (or ``VERIFIED_AND_TESTED`` with execution), without
@@ -54,10 +54,10 @@ def script(benchmark: str, variant: str, execute: bool) -> list[str]:
     fixed = read(benchmark, "verified.dfy")
     if variant == "incomplete":
         return [prover_reply(fixed)]
-    if execute:  # fuzzing finds the bug, so the Corrector goes first
+    if execute:  #fuzzing finds the bug, so the Corrector goes first
         return [corrector_reply(fixed)]
-    # Without execution the Prover goes first; it cannot fix the code, and the same
-    # postcondition failure sends the next step to the Corrector (ruling 6).
+    #Without execution the Prover goes first; it cannot fix the code, and the same
+    #postcondition failure sends the next step to the Corrector (ruling 6).
     return [prover_reply(read(benchmark, f"{variant}.dfy"), "The code itself looks wrong."),
             corrector_reply(fixed)]
 
@@ -125,7 +125,7 @@ def bypasses() -> list[str]:
 @pytest.mark.parametrize("execute", [False, True])
 def test_bypass_attempts_never_verify(tmp_path, execute):
     programs = bypasses()
-    if execute:  # the Corrector goes first because fuzzing finds the bug
+    if execute:  #the Corrector goes first because fuzzing finds the bug
         replies = [corrector_reply(program, "both") for program in programs]
         budget = Budget(max_model_calls=3, corrector_attempts=3)
     else:

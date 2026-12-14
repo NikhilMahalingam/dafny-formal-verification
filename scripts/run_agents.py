@@ -34,7 +34,7 @@ from dafny_agents.safeguards.specification import FrozenSpecification
 
 ROOT = Path(__file__).resolve().parents[1]
 RUN_SUITE = ROOT / "evaluation" / "agents" / "run_suite.py"
-BUDGET_OPTIONS = {  # option dest -> Budget field
+BUDGET_OPTIONS = {  #option dest -> Budget field
     "max_model_calls": int, "max_total_tokens": int, "max_wall_seconds": float,
     "prover_attempts": int, "corrector_attempts": int, "translator_attempts": int,
 }
@@ -52,7 +52,7 @@ def load_run_suite(path: Path = RUN_SUITE) -> ModuleType:
     if spec is None or spec.loader is None:
         raise ImportError(f"cannot load {path}")
     module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module  # dataclasses look their module up while the class is built
+    sys.modules[name] = module  #dataclasses look their module up while the class is built
     try:
         spec.loader.exec_module(module)
     except BaseException:
@@ -74,7 +74,7 @@ def tty_reviewer(name: str, *, read: Read = input, write: Callable[[str], None] 
         write(f"Contract sha256: {frozen.sha256}")
         try:
             answer = read("Approve this contract? [y/N] ")
-        except EOFError:  # a closed terminal is a decline
+        except EOFError:  #a closed terminal is a decline
             answer = ""
         try:
             comment = read("Comment (optional, shown to the model if you decline): ")
@@ -102,7 +102,7 @@ def _add_run_options(parser: argparse.ArgumentParser) -> None:
                         help="output token limit per model call (default: LLM_MAX_OUTPUT_TOKENS)")
     parser.add_argument("--env-file", type=Path, default=Path(".env"), metavar="PATH",
                         help="optional .env file read for unset LLM_* variables (default: .env)")
-    budget = parser.add_argument_group("budget overrides (defaults from the 06.5 plan)")
+    budget = parser.add_argument_group("budget overrides")
     for dest, kind in BUDGET_OPTIONS.items():
         budget.add_argument("--" + dest.replace("_", "-"), dest=dest, type=kind, metavar="N")
 
@@ -191,7 +191,7 @@ def main(argv: list[str] | None = None, *, provider_factory: ProviderFactory = b
     """Parse, check usage, build the provider, run. Keyword arguments exist for tests."""
     parser = build_parser()
     args = parser.parse_args(argv)
-    # Usage errors come first: before settings, the key, the provider or any run directory.
+    #Usage errors come first: before settings, the key, the provider or any run directory.
     if getattr(args, "approve_spec", False) and not (isatty or sys.stdin.isatty)():
         parser.error("--approve-spec needs an interactive terminal; use --approvals FILE instead")
     if args.execute and args.command != "evaluate" and args.oracle is None:
@@ -228,7 +228,7 @@ def main(argv: list[str] | None = None, *, provider_factory: ProviderFactory = b
 
     try:
         provider = provider_factory(args.env_file)
-    except ProviderError as exc:  # names the variable, never its value
+    except ProviderError as exc:  #names the variable, never its value
         print(f"Configuration error: {exc}", file=sys.stderr)
         return 2
 
@@ -248,7 +248,7 @@ def main(argv: list[str] | None = None, *, provider_factory: ProviderFactory = b
             suite.run_suite(root, args.output, provider=provider, config=config, suite=args.suite,
                             repetitions=args.repetitions, tools=tools, **options)
             return 0
-    except ValueError as exc:  # e.g. empty input, unknown suite
+    except ValueError as exc:  #e.g. empty input, unknown suite
         parser.error(str(exc))
     _print_result(result)
     return 0 if result.status in VERIFIED_STATUSES else 1

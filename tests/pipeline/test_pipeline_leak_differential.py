@@ -1,4 +1,4 @@
-"""Differential leak test (06.5 test 5): private inputs never change what is sent to the model.
+"""Differential leak test: private inputs never change what is sent to the model.
 
 The real ``evaluate`` command runs twice over a fake benchmark tree, with ``FakeProvider`` and
 stubbed Dafny and fuzzer. Only private inputs change between the runs: manifest classifications
@@ -124,7 +124,7 @@ def test_private_inputs_do_not_change_outbound_requests(tmp_path, capsys):
                                                      SECOND)
     capsys.readouterr()
 
-    # the private inputs did reach the harness ...
+    #the private inputs did reach the harness ...
     rows = [[json.loads(line) for line in (tmp_path / out / "results.jsonl").read_text().splitlines()]
             for out in ("a-out", "b-out")]
     assert [row["classification"] for row in rows[0]] != [row["classification"] for row in rows[1]]
@@ -132,9 +132,9 @@ def test_private_inputs_do_not_change_outbound_requests(tmp_path, capsys):
     holdouts = [(tmp_path / out / "holdout" / "max_integer.json").read_text() for out in ("a-out", "b-out")]
     assert holdouts[0] != holdouts[1]
 
-    # ... and the requests to the model are byte-identical, the retry included
+    #... and the requests to the model are byte-identical, the retry included
     assert len(first.requests) == 4 * len(BENCHMARKS)
-    assert first.requests[0].messages == first.requests[1].messages  # the backoff retry
+    assert first.requests[0].messages == first.requests[1].messages  #the backoff retry
     assert first_stubs.sleeps == second_stubs.sleeps == [5, 5]
     assert outbound(first) == outbound(second)
 

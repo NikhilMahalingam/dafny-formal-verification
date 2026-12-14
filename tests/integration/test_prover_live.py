@@ -1,7 +1,7 @@
-"""Prover agent (06.3) against the configured live endpoint: one attempt per proof-only benchmark.
+"""Prover agent against the configured live endpoint: one attempt per proof-only benchmark.
 
 The result (verdict, tokens, prompt version) and the call transcript are written under
-``build/agent-runs/prover-live/`` for 06.5 calibration. A failed proof is recorded, not failed.
+``build/agent-runs/prover-live/`` for calibration. A failed proof is recorded, not failed.
 """
 
 import json

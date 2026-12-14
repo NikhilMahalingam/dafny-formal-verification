@@ -46,7 +46,7 @@ def clean_program(program: str) -> str:
 class _Reply(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    EXAMPLE: ClassVar[str]  # hand-written JSON shown to the model
+    EXAMPLE: ClassVar[str]  #hand-written JSON shown to the model
 
     @field_validator("program", check_fields=False)
     @classmethod
@@ -55,8 +55,8 @@ class _Reply(BaseModel):
 
 
 class TranslatorResponse(_Reply):
-    program: str  # complete Dafny source
-    assumptions: list[str]  # ambiguities in the requirements and how they were resolved
+    program: str  #complete Dafny source
+    assumptions: list[str]  #ambiguities in the requirements and how they were resolved
 
     EXAMPLE: ClassVar[str] = json.dumps({
         "program": _EXAMPLE_PROGRAM,
@@ -65,8 +65,8 @@ class TranslatorResponse(_Reply):
 
 
 class ProverResponse(_Reply):
-    program: str  # complete source; executable statements unchanged
-    notes: str  # which invariants were added and why (short)
+    program: str  #complete source; executable statements unchanged
+    notes: str  #which invariants were added and why (short)
 
     EXAMPLE: ClassVar[str] = json.dumps({
         "program": _EXAMPLE_PROGRAM,
@@ -79,13 +79,13 @@ class Diagnosis(StrEnum):
     IMPLEMENTATION_BUG = "implementation_bug"
     MISSING_PROOF_ANNOTATION = "missing_proof_annotation"
     BOTH = "both"
-    CONTRACT_SUSPECT = "contract_suspect"  # cannot be fixed under the frozen contract
+    CONTRACT_SUSPECT = "contract_suspect"  #cannot be fixed under the frozen contract
 
 
 class CorrectorResponse(_Reply):
     diagnosis: Diagnosis
     explanation: str
-    program: str | None = None  # None only when diagnosis == CONTRACT_SUSPECT
+    program: str | None = None  #None only when diagnosis == CONTRACT_SUSPECT
 
     @model_validator(mode="after")
     def _program_required(self) -> "CorrectorResponse":

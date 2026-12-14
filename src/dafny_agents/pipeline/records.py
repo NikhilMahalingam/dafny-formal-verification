@@ -1,4 +1,4 @@
-"""Run records (06.5): one directory per run, written with create-new semantics.
+"""Run records: one directory per run, written with create-new semantics.
 
 Layout of ``<output_root>/<UTC timestamp>-<run id>/``:
 
@@ -67,10 +67,10 @@ def dafny_version() -> str | None:
 class CallAttempt:
     """One outbound request inside a step (a backoff retry is a second one)."""
 
-    status: str  # AgentStatus value
+    status: str  #AgentStatus value
     error_type: str | None
-    usage: dict[str, int | None]  # the usage counted against the budget
-    usage_estimated: bool  # True when the server reported no usage
+    usage: dict[str, int | None]  #the usage counted against the budget
+    usage_estimated: bool  #True when the server reported no usage
     finish_reason: str | None
     latency_seconds: float
     is_retry: bool
@@ -81,19 +81,19 @@ class StepRecord:
     """One pipeline step. ``feedback`` is exactly the model-safe text that went into history."""
 
     index: int
-    kind: str  # input, translate, prove, correct, fuzz, review, final
-    agent: str | None = None  # translator | prover | corrector; None for tool-only steps
+    kind: str  #input, translate, prove, correct, fuzz, review, final
+    agent: str | None = None  #translator | prover | corrector; None for tool-only steps
     agent_status: str | None = None
     agent_error: str | None = None
     prompt_version: str | None = None
     calls: tuple[CallAttempt, ...] = ()
-    response: dict[str, object] | None = None  # parsed reply without the program text
-    diagnosis: str | None = None  # Corrector only
-    candidate: str | None = None  # relative path under the run directory
+    response: dict[str, object] | None = None  #parsed reply without the program text
+    diagnosis: str | None = None  #Corrector only
+    candidate: str | None = None  #relative path under the run directory
     candidate_sha256: str | None = None
     verdict: str | None = None
     feedback: str | None = None
-    feedback_evaluation: dict[str, object] | None = None  # ruling 9/12: Dafny run for feedback only
+    feedback_evaluation: dict[str, object] | None = None  #ruling 9/12: Dafny run for feedback only
     adopted: bool = False
     fuzz: dict[str, object] | None = None
     detail: dict[str, object] = field(default_factory=dict)
@@ -117,7 +117,7 @@ class RunRecorder:
         root = Path(output_root)
         root.mkdir(parents=True, exist_ok=True)
         self.run_dir = root / f"{started.strftime('%Y%m%dT%H%M%SZ')}-{run_id}"
-        self.run_dir.mkdir()  # FileExistsError: never reuse a run directory
+        self.run_dir.mkdir()  #FileExistsError: never reuse a run directory
         (self.run_dir / CANDIDATES_DIR).mkdir()
         _write_new(self.run_dir / STEPS_FILE, b"")
         self._candidates = 0
@@ -169,7 +169,7 @@ class Replay:
     final_sha256: str | None
     final_source: str | None
     model_calls: int
-    adopted: tuple[str, ...]  # candidate paths adopted, in order
+    adopted: tuple[str, ...]  #candidate paths adopted, in order
 
 
 def replay(run_dir: str | PathLike[str]) -> Replay:
@@ -190,7 +190,7 @@ def replay(run_dir: str | PathLike[str]) -> Replay:
     for step in steps:
         calls += len(step.get("calls") or ())
         candidate = step.get("candidate")
-        if step.get("kind") == "input" and step.get("adopted"):  # repair mode: the input program
+        if step.get("kind") == "input" and step.get("adopted"):  #repair mode: the input program
             current, current_source = inputs.get("source_sha256"), inputs.get("candidate_text")
             if current_source is None or text_sha256(current_source) != current:
                 raise ValueError("the recorded input text does not match its sha256")

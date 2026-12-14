@@ -95,7 +95,7 @@ def test_call_record_round_trips_through_json():
     assert CallRecord(**json.loads(record.to_json())) == record
 
 
-# Redaction (plan test 5)
+#Redaction
 
 
 def _completion(content, finish_reason="stop"):
@@ -143,6 +143,6 @@ def test_key_never_appears_in_records_errors_or_reprs(tmp_path, monkeypatch):
 
     record_text = path.read_text(encoding="utf-8")
     assert len(read_records(path)) == 7
-    assert "[REDACTED]" in record_text  # the hostile echoes were scrubbed, not merely absent
+    assert "[REDACTED]" in record_text  #the hostile echoes were scrubbed, not merely absent
     for text in texts + [record_text]:
         assert SENTINEL not in text

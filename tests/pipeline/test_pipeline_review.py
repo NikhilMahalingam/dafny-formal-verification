@@ -1,4 +1,4 @@
-"""Contract review (06.5 test 4, minus the CLI TTY case): approvals matched by sha256 only."""
+"""Contract review: approvals matched by sha256 only."""
 
 import json
 from datetime import UTC, datetime
@@ -62,7 +62,7 @@ def test_a_matching_approval_counts_and_is_recorded(tmp_path):
     asked = []
     result = repair(tmp_path, approvals=(OTHER, MATCHING), reviewer=asked.append)
     assert result.status is PipelineStatus.VERIFIED_UNTESTED and result.contract_reviewed
-    assert asked == []  # a matching approval needs no reviewer
+    assert asked == []  #a matching approval needs no reviewer
     assert load_approvals(result.run_dir / "approvals.jsonl") == (MATCHING,)
 
 

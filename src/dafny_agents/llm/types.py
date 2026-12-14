@@ -17,8 +17,8 @@ class ChatMessage:
 class ChatRequest:
     messages: tuple[ChatMessage, ...]
     json_mode: bool = True
-    max_output_tokens: int | None = None  # None -> the settings' default
-    request_id: str | None = None  # caller label, echoed into the transcript
+    max_output_tokens: int | None = None  #None -> the settings' default
+    request_id: str | None = None  #caller label, echoed into the transcript
 
 
 @dataclass(frozen=True)
@@ -35,7 +35,7 @@ class ChatResponse:
     reasoning_content: str | None
     finish_reason: str
     usage: TokenUsage | None
-    model: str  # as reported by the server
+    model: str  #as reported by the server
     response_id: str | None
     latency_seconds: float
 

@@ -1,4 +1,4 @@
-"""The agent pipeline (06.5): budgets, contract review, records and the repair loop."""
+"""Coordinate translation, verification and repair under a run budget."""
 
 from .api import run_repair, run_translate
 from .budget import Budget, BudgetTracker, Limit, estimate_usage

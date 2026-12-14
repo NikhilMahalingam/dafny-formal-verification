@@ -31,7 +31,7 @@ def test_bounded_respects_bytes_and_characters():
     assert bounded("abc", 10) == "abc"
     out = bounded("€" * 1000, 100)
     assert len(out.encode()) <= 100
-    out.encode().decode()  # a whole number of characters
+    out.encode().decode()  #a whole number of characters
 
 
 def test_render_candidate_and_json_example():

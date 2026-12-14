@@ -1,4 +1,4 @@
-"""Translator shape check, candidate evaluation and contract adequacy against Dafny 4.11 (06.2)."""
+"""Translator shape check, candidate evaluation and contract adequacy against Dafny 4.11."""
 
 import json
 import shutil
@@ -55,7 +55,7 @@ def _assert_model_safe(text):
         assert fragment not in text, fragment
 
 
-# Shape check with the real freeze (plan test 2) ----------------------------------------------------
+#Shape check with the real freeze
 
 MAX = "max_integer"
 
@@ -93,8 +93,8 @@ def test_helper_function_with_body_passes():
 
 
 @pytest.mark.parametrize("extra", [
-    "lemma Helper()\n  ensures true\n{\n}\n\n",  # outside the 05.1 layout
-    "function Broken(x: int): int\n{\n  undefined_name\n}\n\n",  # does not resolve
+    "lemma Helper()\n  ensures true\n{\n}\n\n",  #outside the supported method layout
+    "function Broken(x: int): int\n{\n  undefined_name\n}\n\n",  #does not resolve
 ])
 def test_layout_or_resolution_failure_gets_the_fixed_message(extra):
     check = check_translation(extra + _read(MAX, "verified.dfy"), _signature(MAX))
@@ -103,7 +103,7 @@ def test_layout_or_resolution_failure_gets_the_fixed_message(extra):
     _assert_model_safe(check.feedback)
 
 
-# Hand-written "model outputs" through the Translator, the shape check and evaluate_candidate --------
+#Hand-written "model outputs" through the Translator, the shape check and evaluate_candidate
 
 GOOD = _program(MAX, "ensures larger == if first >= second then first else second")
 WEAK = _program(MAX, "ensures larger >= first")
@@ -141,7 +141,7 @@ def test_weak_translation_verifies_but_is_not_adequate_and_transplants_miss_it()
                                      buggy_source=_read(MAX, "buggy.dfy"))
     assert report.verdict is AdequacyVerdict.INADEQUATE
     assert report.failed == (AdequacyProperty.NOT_TOO_WEAK,)
-    # The transplant check alone would have called this contract adequate.
+    #The transplant check alone would have called this contract adequate.
     assert report.transplant.reference_body_verified is True
     assert report.transplant.buggy_body_verified is False
 
@@ -159,7 +159,7 @@ def test_assume_is_rejected_by_the_integrity_check():
     assert evaluate_candidate(program, frozen_contract=None).verdict is CandidateVerdict.INTEGRITY_VIOLATION
 
 
-# Contract adequacy on all three benchmarks (plan test 3) -------------------------------------------
+#Contract adequacy on all three benchmarks
 
 REQUIRES = {
     "max_integer": [],
@@ -247,8 +247,8 @@ def test_over_strong_contract_is_too_strong(benchmark):
 
 @pytest.mark.parametrize("benchmark", BENCHMARK_IDS)
 def test_old_clause_is_inconclusive(benchmark):
-    # On max_integer, `old` of a plain int is a Dafny warning, so the freeze itself fails;
-    # on the array benchmarks the contract freezes and the two-state gate applies.
+    #On max_integer, `old` of a plain int is a Dafny warning, so the freeze itself fails;
+    #on the array benchmarks the contract freezes and the two-state gate applies.
     report = _adequacy(benchmark, _program(benchmark, *CASES[benchmark]["old"]))
     assert report.verdict is AdequacyVerdict.INCONCLUSIVE, report.reason
     assert report.failed == ()

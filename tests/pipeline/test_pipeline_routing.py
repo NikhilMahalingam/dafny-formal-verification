@@ -1,4 +1,4 @@
-"""Routing in the repair loop and translate mode (06.5 test 1), with stubbed Dafny and fuzzer."""
+"""Routing in the repair loop and translate mode, with stubbed Dafny and fuzzer."""
 
 import pytest
 from pipeline_testkit import (  # noqa: F401  (no_dafny is an autouse fixture)
@@ -52,7 +52,7 @@ def test_verification_failure_without_fuzz_goes_to_the_prover(tmp_path):
     assert agents(result) == ["prove"]
     assert result.status is PipelineStatus.VERIFIED_UNREVIEWED_CONTRACT
     assert result.final_source == PROVED
-    assert stubs.evaluations[-1] == (PROVED, CONTRACT, BUGGY)  # executable preserved for the Prover
+    assert stubs.evaluations[-1] == (PROVED, CONTRACT, BUGGY)  #executable preserved for the Prover
     assert "Program to prove" in user_message(provider, 0)
 
 
@@ -66,7 +66,7 @@ def test_prover_exhausted_goes_to_the_corrector(tmp_path):
     assert agents(result) == ["prove", "prove", "correct"]
     assert result.status is PipelineStatus.VERIFIED_UNREVIEWED_CONTRACT
     assert result.diagnosis.value == "implementation_bug"
-    assert stubs.evaluations[-1] == (FIXED, CONTRACT, None)  # the Corrector may change code
+    assert stubs.evaluations[-1] == (FIXED, CONTRACT, None)  #the Corrector may change code
 
 
 def test_same_postcondition_failure_after_one_prover_attempt_goes_to_the_corrector(tmp_path):
@@ -90,7 +90,7 @@ def test_a_shifted_line_with_the_same_text_is_the_same_failure(tmp_path):
     })
     provider = FakeProvider([prover_reply(moved), corrector_reply(FIXED)])
     result = run_repair(BUGGY, provider=provider, config=config(tmp_path), tools=stubs.tools())
-    assert agents(result) == ["prove", "correct"]  # both lines read "}"
+    assert agents(result) == ["prove", "correct"]  #both lines read "}"
 
 
 def test_a_different_postcondition_failure_stays_with_the_prover(tmp_path):
@@ -158,7 +158,7 @@ def test_contract_suspect_stops_and_records_but_never_adopts_the_program(tmp_pat
                         oracle_id="max_integer", tools=stubs.tools())
     assert result.status is PipelineStatus.NEEDS_CONTRACT_REVIEW
     assert result.final_source == BUGGY
-    assert [source for source, _, _ in stubs.evaluations] == [BUGGY]  # the proposal was never evaluated
+    assert [source for source, _, _ in stubs.evaluations] == [BUGGY]  #the proposal was never evaluated
     step = read_steps(result.run_dir)[-1]
     assert step["diagnosis"] == "contract_suspect" and not step["adopted"]
     assert (result.run_dir / step["candidate"]).read_text(encoding="utf-8") == FIXED
@@ -179,8 +179,8 @@ def test_a_rejected_proposal_keeps_the_current_program(tmp_path, verdict):
     steps = read_steps(result.run_dir)
     assert not steps[1]["adopted"]
     second = user_message(provider, 1)
-    assert "r := 0;" in second.split("Dafny diagnostics")[0]  # the candidate is still the input
-    assert f"feedback: {verdict.value}" in second  # only the feedback went into history
+    assert "r := 0;" in second.split("Dafny diagnostics")[0]  #the candidate is still the input
+    assert f"feedback: {verdict.value}" in second  #only the feedback went into history
     assert result.final_source == FIXED
 
 
@@ -275,5 +275,5 @@ def test_translate_verified_but_failing_fuzz_goes_to_the_corrector(tmp_path):
                                                                                     allow_execution=True),
                            oracle_id="max_integer", tools=stubs.tools())
     assert agents(result) == ["translate", "correct"]
-    assert "Return x." in user_message(provider, 1)  # the Corrector sees the requirements
+    assert "Return x." in user_message(provider, 1)  #the Corrector sees the requirements
     assert result.status is PipelineStatus.VERIFIED_UNREVIEWED_CONTRACT and result.tested

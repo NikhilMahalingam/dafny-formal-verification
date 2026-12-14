@@ -22,7 +22,7 @@ from dafny_agents.verification.method_log import (
 
 HEADER = "TestResult.DisplayName,TestResult.Outcome,TestResult.Duration,TestResult.ResourceCount,RandomSeed\n"
 
-# benchmarks/array_max/verified.dfy as candidate.dfy
+#benchmarks/array_max/verified.dfy as candidate.dfy
 VERIFIED_STDOUT = (
     '{"type":"status","value":"\\nDafny program verifier finished with 2 verified, 0 errors\\n"}\n'
     '{"type":"status","value":"Results File: /WORK/log.csv"}\n'
@@ -32,7 +32,7 @@ VERIFIED_CSV = HEADER + (
     "ArrayMax (well-formedness),Passed,00:00:00.0443695,11137,0\n"
 )
 
-# benchmarks/array_max/incomplete.dfy as candidate.dfy
+#benchmarks/array_max/incomplete.dfy as candidate.dfy
 INCOMPLETE_STDOUT = (
     '{"type":"diagnostic","value":{"location":{"filename":"candidate.dfy","filePath":"candidate.dfy",'
     '"uri":"file:///WORK/candidate.dfy","range":{"start":{"pos":251,"line":5,"character":0},'
@@ -50,15 +50,15 @@ INCOMPLETE_CSV = HEADER + (
     "ArrayMax (well-formedness),Passed,00:00:00.0438815,11137,0\n"
 )
 
-# `function Half(x: int): int requires x > 0 { 10 / x }` plus `method M() { }`:
-# the summary says "1 verified" but M has no row.
+#`function Half(x: int): int requires x > 0 { 10 / x }` plus `method M() { }`:
+#the summary says "1 verified" but M has no row.
 EMPTY_METHOD_STDOUT = (
     '{"type":"status","value":"\\nDafny program verifier finished with 1 verified, 0 errors\\n"}\n'
     '{"type":"status","value":"Results File: /WORK/log.csv"}\n'
 )
 EMPTY_METHOD_CSV = HEADER + "Half (well-formedness),Passed,00:00:00.0335017,3053,0\n"
 
-# `method M() returns (r: int) { r := undefinedName; }`: the log has only its header.
+#`method M() returns (r: int) { r := undefinedName; }`: the log has only its header.
 RESOLUTION_STDOUT = (
     '{"type":"diagnostic","value":{"location":{"filename":"candidate.dfy","filePath":"candidate.dfy",'
     '"uri":"file:///WORK/candidate.dfy","range":{"start":{"pos":37,"line":3,"character":7},'
@@ -129,7 +129,7 @@ def test_strip_keeps_every_other_line():
     (VERIFIED_CSV, True),
     (INCOMPLETE_CSV, False),
     (EMPTY_METHOD_CSV, False),
-    (HEADER + "ArrayMax (well-formedness),Passed,0,1,0\n", False),  # contract only, no body proof
+    (HEADER + "ArrayMax (well-formedness),Passed,0,1,0\n", False),  #contract only, no body proof
     (HEADER + "ArrayMax (correctness),Passed,0,1,0\nArrayMax (well-formedness),Failed,0,1,0\n", False),
 ])
 def test_method_verified_needs_a_passed_correctness_row_and_no_failure(rows, expected):
@@ -169,7 +169,7 @@ def test_verify_with_method_log_on_recorded_runs(monkeypatch, tmp_path, stdout, 
     assert arguments[:3] == ["verify", "--json-output", "--log-format"]
     assert arguments[-1] == str(source.absolute()) and timeout == 7
     log_path = Path(arguments[3].removeprefix("csv;LogFileName="))
-    assert log_path.parent != tmp_path and not log_path.exists()  # its own temporary directory
+    assert log_path.parent != tmp_path and not log_path.exists()  #its own temporary directory
     assert result.outcome.status is status
     assert "Results File" not in result.outcome.raw.stdout
     assert result.method_verified("ArrayMax") is verified

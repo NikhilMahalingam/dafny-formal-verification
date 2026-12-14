@@ -1,4 +1,4 @@
-"""Run budget (06.5): model calls, per-agent attempts, tokens and soft wall time."""
+"""Run budget: model calls, per-agent attempts, tokens and soft wall time."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -14,10 +14,10 @@ class Budget:
     max_model_calls: int = 8
     prover_attempts: int = 3
     corrector_attempts: int = 4
-    translator_attempts: int = 2  # shape/resolution retries for translate mode
+    translator_attempts: int = 2  #shape/resolution retries for translate mode
     max_total_tokens: int = 200_000
-    max_wall_seconds: float = 900  # soft: checked between steps
-    provider_retry_backoff: float = 5  # after PROVIDER_UNAVAILABLE, once per call
+    max_wall_seconds: float = 900  #soft: checked between steps
+    provider_retry_backoff: float = 5  #after PROVIDER_UNAVAILABLE, once per call
 
     def __post_init__(self) -> None:
         for name in ("max_model_calls", "prover_attempts", "corrector_attempts",

@@ -1,4 +1,4 @@
-"""Evaluation harness for the agent pipeline (06.5): batch runs over the benchmark suite.
+"""Evaluation harness for the agent pipeline: batch runs over the benchmark suite.
 
 In the agent pipeline, this is the only code that reads ``evaluation/benchmark_manifest.json``
 and the reference sources (the evaluation notes are never opened). Ground truth
@@ -43,12 +43,12 @@ from dafny_agents.safeguards.integrity import executable_fingerprint
 
 MANIFEST = Path("evaluation/benchmark_manifest.json")
 REVIEWED_CONTRACTS = Path("evaluation/agents/reviewed_contracts.json")
-HOLDOUT_SEED = 20_261_210  # separate from every in-loop seed
+HOLDOUT_SEED = 20_261_210  #separate from every in-loop seed
 HOLDOUT_COUNT = 200
 SUITES = ("all", "translate", "repair")
-CORRECT = "correct"  # the manifest classification of a reference variant
+CORRECT = "correct"  #the manifest classification of a reference variant
 
-# Corrector diagnosis -> manifest classification ("Diagnosis scoring" in the 06.5 plan).
+#Corrector diagnosis -> manifest classification.
 DIAGNOSIS_CLASSIFICATION = {
     Diagnosis.IMPLEMENTATION_BUG: "implementation_bug",
     Diagnosis.MISSING_PROOF_ANNOTATION: "incomplete_proof",
@@ -65,7 +65,7 @@ _SCORED_LABELS = (DIAGNOSIS_CORRECT, DIAGNOSIS_PARTIAL, DIAGNOSIS_WRONG)
 
 ADEQUACY_LABELS = {
     AdequacyVerdict.ADEQUATE: "adequate",
-    AdequacyVerdict.INADEQUATE: "inadequate (unproven)",  # ruling 12: Dafny could not prove it
+    AdequacyVerdict.INADEQUATE: "inadequate (unproven)",  #ruling 12: Dafny could not prove it
     AdequacyVerdict.INCONCLUSIVE: "inconclusive",
 }
 
@@ -74,7 +74,7 @@ type HoldoutFuzz = Callable[..., object]
 type Echo = Callable[[str], None]
 
 
-# -- the manifest -------------------------------------------------------------------------------------
+#-- the manifest
 
 
 def manifest_path(root: Path, text: str) -> Path:
@@ -88,14 +88,14 @@ def manifest_path(root: Path, text: str) -> Path:
 @dataclass(frozen=True)
 class Variant:
     path: Path
-    label: str  # the file stem, for the table only
+    label: str  #the file stem, for the table only
     classification: str
     expected_verification: str
 
 
 @dataclass(frozen=True)
 class Benchmark:
-    id: str  # also the oracle id
+    id: str  #also the oracle id
     requirements: Path
     signature: Path
     variants: tuple[Variant, ...]
@@ -132,8 +132,8 @@ def load_manifest(root: Path) -> tuple[Benchmark, ...]:
 @dataclass(frozen=True)
 class RunUnit:
     benchmark: Benchmark
-    mode: str  # "translate" or "repair"
-    variant: Variant | None  # None for translate
+    mode: str  #"translate" or "repair"
+    variant: Variant | None  #None for translate
 
     @property
     def label(self) -> str:
@@ -170,7 +170,7 @@ def read_approvals(path: Path) -> tuple[ContractApproval, ...] | None:
     return tuple(replace(item, how="reviewed_contracts") for item in load_approvals(path))
 
 
-# -- holdout inputs -----------------------------------------------------------------------------------
+#-- holdout inputs
 
 
 def canonical_case(case: object) -> str:
@@ -222,11 +222,11 @@ def run_holdout(source: str, benchmark_id: str, cases: list[object], fuzz: Holdo
     return summary
 
 
-# -- scoring ------------------------------------------------------------------------------------------
+#-- scoring
 
 
 def score_diagnosis(classification: str | None, result: PipelineResult) -> str:
-    """The plan's diagnosis score for one run; only implementation bugs and incomplete proofs are scored."""
+    """Score the diagnosis for injected bugs and incomplete proofs."""
     if classification not in SCORED_CLASSIFICATIONS:
         return NOT_SCORED
     diagnosis = result.diagnosis
@@ -257,14 +257,14 @@ def _fingerprint_unchanged(before: str, after: str | None) -> bool | None:
     return executable_fingerprint(before) == executable_fingerprint(after)
 
 
-# -- the suite ----------------------------------------------------------------------------------------
+#-- the suite
 
 
 @dataclass(frozen=True)
 class SuiteReport:
     output: Path
     rows: tuple[dict, ...]
-    reviewed_contracts: Path | None  # None: the file was missing and every run is unreviewed
+    reviewed_contracts: Path | None  #None: the file was missing and every run is unreviewed
     table: str
 
 
@@ -287,7 +287,7 @@ def run_suite(root: Path, output: Path, *, provider: LLMProvider, config: Pipeli
     approvals = read_approvals(approvals_path)
     tools = tools or PipelineTools()
     fuzz = holdout_fuzz or tools.fuzz_program
-    output.mkdir(parents=True)  # FileExistsError: never reuse an evaluation directory
+    output.mkdir(parents=True)  #FileExistsError: never reuse an evaluation directory
     run_config = replace(config, output_root=output / "runs", approvals=approvals or ())
     execute = run_config.allow_execution
 
@@ -349,7 +349,7 @@ def _run_unit(unit: RunUnit, repetition: int, run_id: str, *, provider: LLMProvi
         source = unit.variant.path.read_text(encoding="utf-8")
         result = run_repair(source, provider=provider, config=config, requirements=requirements,
                             oracle_id=benchmark.id, tools=tools, run_id=run_id)
-    # Everything below runs after the pipeline has finished: ground truth only scores.
+    #Everything below runs after the pipeline has finished: ground truth only scores.
     totals = _run_json(result.run_dir).get("totals", {})
     attempts = totals.get("attempts", {}) if isinstance(totals, dict) else {}
     classification = None if unit.variant is None else unit.variant.classification
@@ -404,7 +404,7 @@ def _adequacy(benchmark: Benchmark, final_source: str | None, adequacy: Adequacy
     return adequacy_label(report)
 
 
-# -- the table ----------------------------------------------------------------------------------------
+#-- the table
 
 
 def _fraction(count: int, total: int) -> str:
@@ -484,7 +484,7 @@ def render_table(rows: Sequence[dict], reviewed_contracts: Path | None, *, execu
     return "\n".join(lines) + "\n"
 
 
-# -- replay -------------------------------------------------------------------------------------------
+#-- replay
 
 
 def replay_suite(output: Path) -> list[tuple[str, str | None]]:

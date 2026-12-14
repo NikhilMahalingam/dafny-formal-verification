@@ -1,4 +1,4 @@
-"""Agent interfaces, structured responses and prompting helpers (06.1)."""
+"""Agent interfaces, structured responses and prompting helpers."""
 
 from .base import (
     Agent,

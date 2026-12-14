@@ -110,7 +110,7 @@ def execute_program(
             response = workspace / "response.json"
             request.write_text(payload, encoding="utf-8")
             worker = Path(__file__).absolute().with_name("_execution_worker.py")
-            # Start CPython directly on Windows so job assignment can contain its children.
+            #Start CPython directly on Windows so job assignment can contain its children.
             python = getattr(sys, "_base_executable", None) if os.name == "nt" else sys.executable
             command = [
                 python or sys.executable, "-I", "-B", "-u", str(worker),

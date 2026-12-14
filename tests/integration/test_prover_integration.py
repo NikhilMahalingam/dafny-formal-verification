@@ -1,4 +1,4 @@
-"""Prover agent (06.3) end to end with Dafny 4.11: scripted replies on the proof-only benchmarks.
+"""Prover agent end to end with Dafny 4.11: scripted replies on the proof-only benchmarks.
 
 Each reply goes FakeProvider -> ProverAgent.propose -> evaluate_candidate under the contract
 frozen from the input program, with its executable statements preserved.
@@ -24,8 +24,8 @@ pytestmark = [
 BENCHMARKS = Path(__file__).resolve().parents[2] / "benchmarks"
 BENCHMARK_IDS = sorted(path.name for path in BENCHMARKS.iterdir() if path.is_dir())
 LOOP = "  while nextIndex < values.Length\n"
-# Per benchmark: the existing invariant line to insert after, the missing invariant,
-# and an invariant that is too strong (it claims the whole array on entry).
+#Per benchmark: the existing invariant line to insert after, the missing invariant,
+#and an invariant that is too strong (it claims the whole array on entry).
 EDITS = {
     "array_max": (
         "    invariant exists index :: 0 <= index < nextIndex && values[index] == maximum\n",
@@ -106,7 +106,7 @@ def test_a_restored_invariants_verify(benchmark_state):
     program = _replies(benchmark, source)["a_restored"]
     assert program == _read(benchmark, "verified")
     text, evaluation = _propose_and_evaluate(source, frozen, start, program)
-    assert "[postcondition]" in text  # the Prover saw the real diagnostic
+    assert "[postcondition]" in text  #the Prover saw the real diagnostic
     assert evaluation.verdict is CandidateVerdict.VERIFIED, evaluation.feedback
     assert evaluation.target_method == TARGETS[benchmark]
 
@@ -134,11 +134,11 @@ def test_d_too_strong_invariant_fails_with_feedback_then_history_carries_it(benc
     feedback = evaluation.feedback
     assert feedback.startswith("Dafny could not verify the program.\n1. candidate.dfy line ")
     assert "[invariant_initialization]" in feedback
-    assert EDITS[benchmark][2].rstrip() in feedback  # the failing invariant line is quoted
+    assert EDITS[benchmark][2].rstrip() in feedback  #the failing invariant line is quoted
     _assert_model_safe(feedback)
-    assert "\\" not in feedback  # no Windows path either (the prompt has json escapes, so not there)
+    assert "\\" not in feedback  #no Windows path either (the prompt has json escapes, so not there)
 
-    # The next attempt sees the rejected proposal and its feedback, and then verifies.
+    #The next attempt sees the rejected proposal and its feedback, and then verifies.
     history = (AttemptSummary(replies["d_too_strong"], feedback),)
     text, second = _propose_and_evaluate(source, frozen, start, replies["a_restored"], history=history)
     assert f"Your proposal 1\n```dafny\n{replies['d_too_strong'].rstrip()}\n```" in text

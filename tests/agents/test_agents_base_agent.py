@@ -122,7 +122,7 @@ def test_provider_config_error_propagates():
 
 
 def test_bare_provider_error_maps_to_unavailable():
-    # Ruling 4: e.g. a 200 reply that is not a chat completion must not stop a run.
+    #Ruling 4: e.g. a 200 reply that is not a chat completion must not stop a run.
     provider = FakeProvider([ProviderError("unclassified reply from https://host")])
     result = ToyAgent(provider).propose(TASK)
     assert len(provider.requests) == 1

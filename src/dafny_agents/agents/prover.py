@@ -1,4 +1,4 @@
-"""The Prover agent (06.3): proof annotations for code that is believed correct.
+"""Generate proof annotations while preserving executable code.
 
 The Prover may only add, remove or edit loop ``invariant`` and loop ``decreases`` clauses and
 add plain ``assert e;`` statements, the edits that ``executable_fingerprint`` erases. The
@@ -127,7 +127,7 @@ class ProverAgent(BaseAgent[ProverResponse]):
     """Asks for loop invariants, loop decreases clauses and asserts under a frozen contract.
 
     ``diagnostic_hints`` (off by default) adds the ``suggest_from_diagnostics`` hints to the
-    prompt and marks the prompt version, so 06.5 can compare runs with and without them.
+    prompt and marks the prompt version, so we can compare runs with and without them.
     """
 
     name = "prover"

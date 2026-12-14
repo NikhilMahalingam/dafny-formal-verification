@@ -56,7 +56,7 @@ def test_edge_cases_are_additional_to_the_random_count(random_count, include_edg
 def test_all_cases_fit_bounds_and_the_execution_adapter(benchmark, bounds, limit):
     batch = generate_inputs(benchmark, random_count=24, integer_range=bounds, max_array_length=limit)
     for case in batch.edge_cases + batch.random_cases:
-        # Use the real adapter with a list standing in for a Dafny runtime array.
+        #Use the real adapter with a list standing in for a Dafny runtime array.
         _adapt_arguments(METHODS[benchmark], list(case), lambda initial, n: [initial] * n)
         for argument in case:
             if isinstance(argument, list):

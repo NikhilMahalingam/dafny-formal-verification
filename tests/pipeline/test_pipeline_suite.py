@@ -1,4 +1,4 @@
-"""The evaluation harness (06.5): variant mapping, diagnosis scoring, holdout inputs, approvals, table."""
+"""The evaluation harness: variant mapping, diagnosis scoring, holdout inputs, approvals, table."""
 
 import importlib.util
 import json
@@ -108,7 +108,7 @@ def evaluate(root, output, *, execute=False, replies=None, adequacy=None, stubs=
     return report, provider, stubs
 
 
-# -- the manifest and the units ---------------------------------------------------------------------
+#-- the manifest and the units
 
 
 def test_manifest_paths_accept_windows_separators(tmp_path):
@@ -151,10 +151,10 @@ def test_each_unit_runs_in_its_mode_from_public_inputs(tmp_path):
     assert all(run["inputs"]["oracle_id"] == "max_integer" for run in runs)
     assert [row["run_id"] for row in report.rows] == ["001", "002", "003", "004"]
     assert provider.remaining == 0
-    assert "Return x." in provider.requests[0].messages[-1].content  # translate saw the requirements
+    assert "Return x." in provider.requests[0].messages[-1].content  #translate saw the requirements
 
 
-# -- scoring ----------------------------------------------------------------------------------------
+#-- scoring
 
 
 def result(status=PipelineStatus.VERIFIED_UNTESTED, diagnosis=None, calls=2):
@@ -186,7 +186,7 @@ def test_rows_and_table_report_scores_and_coverage(tmp_path):
     report, _, _ = evaluate(root, tmp_path / "out", adequacy=adequacy)
     rows = {row["label"]: row for row in report.rows}
     assert rows["translate"]["adequacy"] == "inadequate (unproven)"
-    assert adequacy.calls == [(FIXED, FIXED, BUGGY)]  # reference and buggy bodies, evaluator-only
+    assert adequacy.calls == [(FIXED, FIXED, BUGGY)]  #reference and buggy bodies, evaluator-only
     assert rows["verified"]["model_calls"] == 0 and rows["verified"]["control"]
     assert rows["verified"]["diagnosis_score"] == "not scored"
     assert rows["buggy"]["diagnosis_score"] == "correct" and rows["buggy"]["prover_calls"] == 1
@@ -200,7 +200,7 @@ def test_rows_and_table_report_scores_and_coverage(tmp_path):
     assert "| 1/0/0 | 1/1 |" in lines["buggy"]
     assert "| 0/0/0 (1 not diagnosed (Prover solved)) | 0/1 |" in lines["incomplete"]
     assert "inadequate (unproven) 1" in lines["translate"]
-    assert "not run" in lines["buggy"]  # no holdout without --execute
+    assert "not run" in lines["buggy"]  #no holdout without --execute
     assert ("Prover calls spent on buggy inputs: 1 over 1 runs "
             "(the cost of running without execution)") in table
     assert "neither follows from `verified`" in table
@@ -208,7 +208,7 @@ def test_rows_and_table_report_scores_and_coverage(tmp_path):
 
 def test_repetitions_and_variability(tmp_path):
     root = make_tree(tmp_path / "root")
-    one = script(False)  # each unit runs its repetitions back to back
+    one = script(False)  #each unit runs its repetitions back to back
     replies = [one[0]] * 2 + one[1:3] * 2 + [one[3]] * 2
     report, provider, _ = evaluate(root, tmp_path / "out", replies=replies, repetitions=2)
     assert len(report.rows) == 8 and provider.remaining == 0
@@ -216,7 +216,7 @@ def test_repetitions_and_variability(tmp_path):
     assert len(set(row["run_dir"] for row in report.rows)) == 8
 
 
-# -- approvals --------------------------------------------------------------------------------------
+#-- approvals
 
 
 def test_missing_reviewed_contracts_means_unreviewed(tmp_path):
@@ -248,7 +248,7 @@ def test_reviewed_contracts_become_approvals(tmp_path):
     assert approvals[0]["how"] == "reviewed_contracts" and approvals[0]["reviewer"] == "Reviewer"
 
 
-# -- holdout inputs ---------------------------------------------------------------------------------
+#-- holdout inputs
 
 
 @pytest.mark.parametrize("benchmark", ["max_integer", "array_max", "linear_search"])
@@ -266,7 +266,7 @@ def test_holdout_excludes_in_loop_cases_and_repeats(benchmark):
 def test_holdout_removes_overlap_and_duplicates(monkeypatch):
     def fake_generate(benchmark_id, *, random_count, seed, include_edge_cases=True, **_):
         config = InputConfig(benchmark_id, random_count, seed, (-100, 100), 50, include_edge_cases)
-        if include_edge_cases:  # the in-loop set
+        if include_edge_cases:  #the in-loop set
             return GeneratedInputs(config, ((1, 2),), ((3, 4),))
         return GeneratedInputs(config, (), ((1, 2), (5, 6), [5, 6], (3, 4), (7, 8)))
 
@@ -290,15 +290,15 @@ def test_holdout_runs_after_the_run_on_the_final_program(tmp_path):
     record = json.loads((tmp_path / "out" / "holdout" / "max_integer.json").read_text(encoding="utf-8"))
     assert record["seed"] == 7 and record["include_edge_cases"] is False
     assert record["in_loop"] == {"random_count": 5, "seed": 42}
-    assert [call[0] for call in holdout_calls] == [FIXED, FIXED, FIXED, PROVED]  # final programs only
+    assert [call[0] for call in holdout_calls] == [FIXED, FIXED, FIXED, PROVED]  #final programs only
     assert all(call[2] == record["cases"] for call in holdout_calls)
     assert holdout_calls[0][2] and not any(call[0] in (BUGGY, INCOMPLETE) for call in holdout_calls)
     rows = {row["label"]: row for row in report.rows}
     assert rows["buggy"]["status"] == "VERIFIED_AND_TESTED" and rows["buggy"]["holdout"]["passed"]
-    assert rows["incomplete"]["holdout"]["passed"] is False  # in-loop passed, the holdout did not
+    assert rows["incomplete"]["holdout"]["passed"] is False  #in-loop passed, the holdout did not
     lines = {line.split(" | ")[1]: line for line in report.table.splitlines() if line.startswith("| max_")}
     assert "| 1/1 | 1/1 | 1/1 |" in lines["buggy"] and "| 1/1 | 1/1 | 0/1 |" in lines["incomplete"]
-    # nothing about the holdout reaches a run record
+    #nothing about the holdout reaches a run record
     for path in (tmp_path / "out" / "runs").rglob("*"):
         if path.is_file():
             assert '"holdout' not in path.read_text(encoding="utf-8")
@@ -315,7 +315,7 @@ def test_holdout_needs_a_strict_pass(tmp_path):
     assert summary["passed"] is False
 
 
-# -- the output directory and replay ----------------------------------------------------------------
+#-- the output directory and replay
 
 
 def test_the_output_directory_is_never_reused(tmp_path):

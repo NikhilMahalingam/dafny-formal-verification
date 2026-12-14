@@ -144,14 +144,14 @@ def test_verified_runs_every_step_in_order(stubs):
     assert result.target_method == "ArrayMax" and result.feedback == candidate.VERIFIED_FEEDBACK
     name, data, directory, timeout = stubs.verified_files[0]
     assert name == "candidate.dfy" and data == SOURCE.encode() and timeout == 9
-    assert not directory.exists()  # the temporary directory is removed
+    assert not directory.exists()  #the temporary directory is removed
 
 
 def test_without_contract_or_preservation_only_integrity_and_dafny_run(stubs):
     result = evaluate_candidate(SOURCE, frozen_contract=None)
     assert result.verdict is CandidateVerdict.VERIFIED and result.specification is None
     assert stubs.calls == ["integrity", "dafny"]
-    assert result.target_method == "ArrayMax"  # the single method in the source
+    assert result.target_method == "ArrayMax"  #the single method in the source
 
 
 def test_integrity_violation_stops_before_anything_else(stubs):
@@ -200,7 +200,7 @@ def test_contract_check_error_stays_out_of_feedback(stubs):
     result = evaluate_candidate(SOURCE, frozen_contract=FROZEN)
     assert result.verdict is CandidateVerdict.CONTRACT_CHECK_UNAVAILABLE
     assert stubs.calls == ["integrity", "specification"]
-    assert result.specification.error == error  # kept in the record
+    assert result.specification.error == error  #kept in the record
     assert result.feedback == candidate.CONTRACT_UNAVAILABLE_FEEDBACK
     _no_leak(result.feedback)
 
@@ -226,7 +226,7 @@ def test_failure_feedback_comes_from_diagnostic_views(stubs):
     result = evaluate_candidate(SOURCE, frozen_contract=FROZEN)
     assert result.feedback.startswith("Dafny could not verify the program.\n1. candidate.dfy line 5")
     assert "a postcondition could not be proved; see candidate.dfy" in result.feedback
-    assert "5 |   maximum := values[0];" in result.feedback  # the pointed-to source line
+    assert "5 |   maximum := values[0];" in result.feedback  #the pointed-to source line
     _no_leak(result.feedback)
 
 
@@ -234,7 +234,7 @@ def test_tool_error_feedback_is_fixed(stubs):
     stubs.run = MethodLogOutcome(TOOL, None)
     result = evaluate_candidate(SOURCE, frozen_contract=None)
     assert result.feedback == candidate.TOOL_ERROR_FEEDBACK
-    assert TEMP_PATH in result.outcome.raw.error  # only in the record
+    assert TEMP_PATH in result.outcome.raw.error  #only in the record
 
 
 @pytest.mark.parametrize("rows", [
@@ -250,8 +250,8 @@ def test_verified_file_without_a_target_row_has_no_obligations(stubs, rows):
 
 
 @pytest.mark.parametrize("methods", [
-    None,  # no readable log
-    (MethodResult("ArrayMax", "correctness", "Failed"),),  # contradicts the verified summary
+    None,  #no readable log
+    (MethodResult("ArrayMax", "correctness", "Failed"),),  #contradicts the verified summary
 ])
 def test_verified_status_without_consistent_log_fails_closed(stubs, methods):
     stubs.run = MethodLogOutcome(VERIFIED, methods)
@@ -303,7 +303,7 @@ def test_find_target_method(source, expected):
     assert find_target_method(source) == expected
 
 
-# --- check_contract_vacuity -------------------------------------------------------------------
+#--- check_contract_vacuity
 
 def test_contract_probe_replaces_the_body_with_assert_false():
     frozen = FrozenSpecification(
@@ -320,7 +320,7 @@ def test_contract_probe_replaces_the_body_with_assert_false():
 @pytest.mark.parametrize(("outcome", "rows", "status"), [
     (VERIFIED, (MethodResult("ArrayMax", "correctness", "Passed"),), VacuityStatus.VACUOUS),
     (FAILED, (MethodResult("ArrayMax", "correctness", "Failed"),), VacuityStatus.NOT_VACUOUS),
-    # A helper failed but the probe itself verified: still vacuous.
+    #A helper failed but the probe itself verified: still vacuous.
     (FAILED, (MethodResult("ArrayMax", "correctness", "Passed"),
               MethodResult("Pos", "well-formedness", "Failed")), VacuityStatus.VACUOUS),
     (VERIFIED, (MethodResult("ArrayMax", "correctness", "Failed"),), VacuityStatus.UNAVAILABLE),

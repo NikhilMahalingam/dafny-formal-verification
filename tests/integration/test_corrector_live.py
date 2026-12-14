@@ -1,4 +1,4 @@
-"""One live Corrector (06.4) attempt per failing benchmark variant, checked with Dafny 4.11.
+"""One live Corrector attempt per failing benchmark variant, checked with Dafny 4.11.
 
 Needs ``LLM_API_KEY`` in the environment and Dafny on PATH; skipped otherwise. The model gets
 the requirements, the frozen contract, real Dafny diagnostics and one concrete failing case.
@@ -26,7 +26,7 @@ pytestmark = [
     pytest.mark.skipif(shutil.which("dafny") is None, reason="Dafny is not on PATH"),
 ]
 BENCHMARKS = Path(__file__).resolve().parents[2] / "benchmarks"
-# A concrete failing case per benchmark, as the fuzzer reports it: (arguments, observed result).
+#A concrete failing case per benchmark, as the fuzzer reports it: (arguments, observed result).
 COUNTEREXAMPLES = {
     "max_integer": ((1, 2), 1),
     "array_max": (([1, 5],), 1),
@@ -56,7 +56,7 @@ def test_one_live_repair_attempt(benchmark):
     assert result.status is AgentStatus.PROPOSED, result.error
     assert result.response.diagnosis in set(Diagnosis)
     print(f"{benchmark}: diagnosis={result.response.diagnosis.value}")
-    # Live runs are recorded for 06.5 calibration, not asserted (06.4 plan): print, don't require VERIFIED.
+    #Record the live outcome even when the proof fails.
     if result.response.program is None:
         print(f"{benchmark}: contract_suspect without a program")
         return

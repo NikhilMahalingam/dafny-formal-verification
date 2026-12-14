@@ -1,4 +1,4 @@
-"""The Corrector (06.4): diagnoses a failure and repairs the method under a frozen contract.
+"""Diagnose failures and repair the method under a frozen contract.
 
 It is the only agent allowed to change executable code. It makes one model call and
 returns a ``CorrectorResponse``; evaluating the proposal belongs to the orchestrator.

@@ -60,17 +60,17 @@ class OpenAICompatibleProvider:
             error = ProviderError(
                 f"{type(exc).__name__} from {self._settings.base_url}: {self._redact(str(exc))}",
                 request_id=request.request_id)
-        except Exception as exc:  # e.g. a 200 whose body is not valid JSON
+        except Exception as exc:  #e.g. a 200 whose body is not valid JSON
             error = ProviderError(
                 f"unreadable response from {self._settings.base_url} ({type(exc).__name__})",
                 request_id=request.request_id)
         else:
-            if not hasattr(completion, "choices"):  # the SDK hands back raw text for non-JSON bodies
+            if not hasattr(completion, "choices"):  #the SDK hands back raw text for non-JSON bodies
                 error = ProviderError(
                     f"response from {self._settings.base_url} is not a chat completion",
                     request_id=request.request_id)
         if error is not None:
-            # Raised outside the except blocks so neither __cause__ nor __context__ holds SDK state.
+            #Raised outside the except blocks so neither __cause__ nor __context__ holds SDK state.
             raise error
         response = self._to_response(completion, time.perf_counter() - started)
         self._check_response(response, request)
@@ -96,7 +96,7 @@ class OpenAICompatibleProvider:
         extra_body: dict[str, object] = {}
         if settings.thinking != "provider_default":
             extra_body["thinking"] = {"type": settings.thinking}
-        extra_body.update(settings.extra_body)  # the escape hatch wins over the thinking field
+        extra_body.update(settings.extra_body)  #the escape hatch wins over the thinking field
         if extra_body:
             arguments["extra_body"] = extra_body
         return arguments
@@ -171,7 +171,7 @@ def _usage(usage: object) -> TokenUsage | None:
     prompt_details = getattr(usage, "prompt_tokens_details", None)
     cached = getattr(prompt_details, "cached_tokens", None)
     if cached is None:
-        # DeepSeek reports cache hits as a non-standard top-level usage field.
+        #DeepSeek reports cache hits as a non-standard top-level usage field.
         cached = (getattr(usage, "model_extra", None) or {}).get("prompt_cache_hit_tokens")
     completion_details = getattr(usage, "completion_tokens_details", None)
     reasoning = getattr(completion_details, "reasoning_tokens", None)
