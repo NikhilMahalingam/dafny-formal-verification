@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dafny-agents"
-version = "0.1.0"
+version = "0.2.0"
 description = "Verify, fuzz and repair Dafny methods with a multi-agent pipeline."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = ["openai>=3.66,<4", "python-dotenv>=1,<2"]
+dependencies = ["python-dotenv>=1,<2"]
 
 [project.optional-dependencies]
 dev = ["pytest>=9,<10"]
@@ -20,5 +20,4 @@ where = ["src"]
 testpaths = ["tests"]
 markers = [
     "dafny_integration: tests that invoke an installed Dafny CLI",
-    "llm_live: tests that call a live LLM endpoint (need LLM_API_KEY)",
 ]

@@ -41,8 +41,7 @@ class _Stop(StrEnum):
     QUANTIFIER = "quantifier"  #a `::` showed that a `forall` is an expression
 
 
-#Same approach as ``specification._TOKEN``, with numbers and multi-character operators kept whole and only
-#ASCII whitespace skipped, so that every other non-ASCII character becomes a token of its own.
+#Keep multi-character operators whole. Skip only ASCII whitespace.
 _TOKEN = re.compile(
     r"""//[^\r\n]*|/\*|@"(?:[^"]|"")*"|"(?:[^"\\\r\n]|\\[^\r\n])*"|'(?:[^'\\\r\n]|\\[^\r\n])*'"""
     r"""|0[xX][0-9a-fA-F_]+|[0-9][0-9_]*(?:\.[0-9][0-9_]*)?|[a-zA-Z_?][a-zA-Z0-9_?']*"""
@@ -470,3 +469,12 @@ def _opens_display(tokens: list[_Token], index: int) -> bool:
     if _is_word(previous) or _is_literal(previous):
         return previous in _DISPLAY_AFTER
     return bool(previous) and previous not in _CLOSERS and previous not in ("|", ">", "*")
+
+
+def validate_body(body: str) -> None:
+    """Require one block so a reply cannot change the contract or append declarations."""
+    tokens = _tokenize(body)
+    if not tokens or tokens[0].text != "{" or _matching_delimiters(tokens).get(0) != len(tokens) - 1:
+        raise ValueError("Return just the body with one outer pair of braces.")
+    if any(t.text == "{" and u.text == ":" for t, u in zip(tokens, tokens[1:])):
+        raise ValueError("Attributes are outside the benchmark subset.")

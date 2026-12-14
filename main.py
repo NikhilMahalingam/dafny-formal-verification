@@ -1,0 +1,68 @@
+"""Run one local benchmark or ask a model for a solution."""
+
+import argparse
+import shutil
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+from dafny_agents.fuzzing.fuzzer import BENCHMARKS
+from dafny_agents.llm import generate, load_profiles
+from dafny_agents.pipeline import Problem, check, run
+
+
+def options(parser):
+    parser.add_argument("--profiles", type=Path, default=Path("models.json"))
+    parser.add_argument("--attempts", type=int, choices=range(1, 11), default=3)
+    parser.add_argument("--execute", action="store_true",
+                        help="run candidate code without a sandbox and check oracle results")
+    parser.add_argument("--cases", type=int, default=10, help="random cases in addition to edge cases")
+    parser.add_argument("--seed", type=int, default=42)
+
+
+def check_environment(parser):
+    if not shutil.which("dafny"):
+        parser.error("Install Dafny 4.11.0 and put dafny on PATH before running the prototype.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=["check", "translate", "repair"])
+    parser.add_argument("benchmark", choices=BENCHMARKS)
+    parser.add_argument("--variant", choices=["verified", "buggy", "incomplete"])
+    parser.add_argument("--model", help="profile name in models.json")
+    options(parser)
+    args = parser.parse_args()
+    if args.cases < 0:
+        parser.error("Cases must be nonnegative")
+    if args.action == "translate" and args.variant:
+        parser.error("Translation starts from the requirements and fixed header")
+    check_environment(parser)
+    variant = {"check": "verified", "translate": "translate", "repair": "buggy"}[args.action]
+    settings = dict(execute=args.execute, count=args.cases, seed=args.seed)
+    try:
+        problem = Problem.load(args.benchmark, args.variant or variant)
+        if args.action == "check":
+            attempts = [check(problem, problem.initial, "input", **settings)]
+        else:
+            if not args.model:
+                parser.error("Choose a --model profile")
+            if args.variant == "verified":
+                parser.error("Select a buggy or incomplete variant for repair")
+            load_dotenv()
+            profile = load_profiles(args.profiles, [args.model])[args.model]
+            attempts = run(problem, lambda prompt: generate(profile, prompt), args.attempts, **settings)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
+
+    for i, attempt in enumerate(attempts, 1):
+        print(f"{i}. {attempt.role}  {attempt.status}  tests={attempt.tests}")
+        if attempt.feedback:
+            print(attempt.feedback)
+    if args.action != "check":
+        print(attempts[-1].source)
+    return 0 if attempts[-1].success else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

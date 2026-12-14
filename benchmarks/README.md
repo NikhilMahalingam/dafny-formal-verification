@@ -1,27 +1,27 @@
-# Benchmarks
+# Benchmark tasks
 
-Each benchmark directory holds English requirements and Dafny variants.
-The [evaluation manifest](../evaluation/benchmark_manifest.json) groups
-variants by benchmark ID and records each benchmark's input constraints and
-Python oracle. Paths are relative to the repository root.
+| Problem | Input | Accepted output |
+| --- | --- | --- |
+| max_integer | Two integers | The larger value |
+| array_max | A nonempty integer array | Its largest element |
+| linear_search | An array and target | Any matching index, or -1 if absent |
 
-The oracles in [`dafny_agents.oracles`](../src/dafny_agents/oracles.py) take
-Python integers or integer sequences such as lists and tuples, followed by a
-candidate result. They return whether the result is correct. Invalid input
-types raise `TypeError`, and an empty array for array maximum raises
-`ValueError`. Booleans are excluded from integer inputs and outputs.
+For translation, the model receives `requirements.md` and the fixed method
+header in `signature.dfy`, including the preconditions and postconditions.
+It writes the body and proof annotations. This tests implementation and
+proof generation under a supplied specification. It does not measure
+whether a model can invent the right contract.
 
-## Agent inputs
+For repair, the model also sees the failing program. Each `buggy.dfy`
+contains a one-line implementation error. The two array problems also
+have an `incomplete.dfy` with a missing invariant. The reference programs
+in `verified.dfy` are for local checks and regression tests.
 
-Give agents the English requirements, the candidate Dafny implementation,
-reviewed formal specifications, verification diagnostics, and any fuzzing
-failures discovered during the current run. Present the candidate under a
-neutral filename such as `candidate.dfy`, with no variant labels in paths or
-prompts.
+The runner accepts a single method body and attaches it to the fixed
+header. It rejects extra declarations, assumptions and disabled termination
+checks. The proof-only step also compares executable tokens. These checks
+are designed for the examples here. They do not sandbox generated code.
 
-Keep the manifest and [evaluation notes](../evaluation/buggy_benchmarks.md)
-outside agent inputs. The manifest records expected verification outcomes and
-ground-truth classifications. The notes record observed proof and behavior
-results, including injected bugs, previously documented counterexamples, and
-removed proof annotations. Keep reference solutions separate from the
-candidate as well.
+To inspect just the proof, run `python main.py check linear_search --variant incomplete`.
+Add `--execute` to test behavior as well. Testing stops at the first failure,
+so a reported test count can be smaller than the number of generated inputs.

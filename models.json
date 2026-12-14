@@ -1,0 +1,32 @@
+{
+  "openai": {
+    "api": "responses",
+    "url": "https://api.openai.com/v1/responses",
+    "model": "gpt-4.1-mini",
+    "key_env": "OPENAI_API_KEY",
+    "options": {"max_output_tokens": 2048, "store": false}
+  },
+  "deepseek": {
+    "url": "https://api.deepseek.com/chat/completions",
+    "model": "deepseek-chat",
+    "key_env": "DEEPSEEK_API_KEY",
+    "options": {"max_tokens": 2048}
+  },
+  "anthropic": {
+    "api": "messages",
+    "url": "https://api.anthropic.com/v1/messages",
+    "model": "claude-sonnet-4-6",
+    "key_env": "ANTHROPIC_API_KEY"
+  },
+  "gemini": {
+    "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    "model": "gemini-2.5-flash",
+    "key_env": "GEMINI_API_KEY",
+    "options": {"max_tokens": 2048}
+  },
+  "local": {
+    "url": "http://localhost:11434/v1/chat/completions",
+    "model": "qwen2.5-coder:7b",
+    "options": {"max_tokens": 2048}
+  }
+}

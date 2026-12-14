@@ -1,92 +1,102 @@
-# Dafny Formal Verification
+# Does Dafny feedback help a model solve programming problems?
 
-When Dafny rejects a loop, should a repair agent change the code or supply a
-missing invariant? This project uses verification diagnostics and concrete
-test failures to help decide.
+A model that fails on its first answer might succeed just by trying again.
+This prototype compares retries **with and without feedback**, separately for
+each model. It uses three small [Dafny problems](benchmarks/README.md).
 
-For example, shorten the loop in [ArrayMax](benchmarks/array_max/verified.dfy)
-by one iteration and it returns 3 for `[1, 3, 10]`. Remove the invariant
-that bounds the examined prefix instead and the method still returns 10.
-Dafny rejects both changes.
+## Run without an API key
 
-## How repair works
+Use Python 3.12+ and [Dafny 4.11.0](https://github.com/dafny-lang/dafny/releases/tag/v4.11.0).
+Add the folder containing `dafny` to PATH. From the repository root in PowerShell, run
 
-The **Translator** turns requirements and a method signature into a Dafny
-candidate. You can also start with an existing method. The pipeline freezes
-its contract so subsequent repairs have to preserve it.
-
-A failed proof goes to the **Prover**, which can edit proof annotations.
-If that fails, the **Corrector** can change the implementation. A failing
-test goes straight to the Corrector with the input and observed output.
-
-Verification checks the supplied contract. A person still needs to review
-whether that contract captures the intended behavior. The pipeline records
-that review separately from verification and testing.
-
-## Quickstart
-
-Use Python 3.12 or later. Install [Dafny 4.11.0](https://github.com/dafny-lang/dafny/releases/tag/v4.11.0)
-on your PATH for verification and compilation. The offline unit tests work
-without Dafny or an API key.
-
-```sh
+```powershell
 python -m venv .venv
-source .venv/bin/activate
+.\.venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
-python scripts/check_environment.py
-python -m pytest -m "not dafny_integration and not llm_live"
+dafny --version
+python main.py check array_max --execute
+python main.py check array_max --variant buggy --execute
+python main.py check array_max --variant incomplete --execute
 ```
 
-In PowerShell, use `.\.venv\Scripts\Activate.ps1` for activation.
+On Linux use `source .venv/bin/activate` for activation. The default variant
+should verify and pass its tests. The buggy version skips the last element,
+so `[-100, 100]` returns -100. The incomplete version passes those inputs but
+Dafny needs another invariant. Both failures intentionally exit with code 1.
 
-## Reproduce the ArrayMax comparison
+Use `python -m pytest -q` to test the prototype. The tests use scripted model
+answers. The integration tests skip if Dafny is missing.
+
+## Try a model
+
+[models.json](models.json) contains example profiles for OpenAI Responses,
+Anthropic Messages and Chat Completions endpoints (DeepSeek, Gemini and local
+Ollama). Check the model ID against the models available to your account.
+To compare two models from one provider, copy its profile under another name
+and change `model`. You can pass a separate file with `--profiles`.
+
+For a hosted model, copy `.env.example` to `.env` and fill in only the keys you
+need. A model call sends the problem and, for guided retries, candidate code
+and feedback to the configured endpoint. Hosted calls may incur charges.
 
 ```sh
-python scripts/evaluate_benchmarks.py --benchmark array_max --random-count 100 --seed 42
+python main.py translate max_integer --model openai
+python main.py repair array_max --variant incomplete --model local
 ```
 
-This command compiles and runs local benchmark code without a sandbox.
-Use trusted sources. Omit `--benchmark array_max` to run all three problems.
+The local profile expects a running server and the listed model installed.
+Both commands print the final candidate. The default is verification only.
+**Use `--execute` only in an isolated environment where you trust the code.**
+It compiles and runs candidates even when their proofs fail. The worker
+process has your account's permissions.
 
-## Baseline results
+## Compare models
 
-The [recorded run](evaluation/buggy_benchmarks.md#combined-verification-and-fuzzing-evaluation)
-used seed 42 and 100 random inputs plus edge cases per problem. These results
-measure the original benchmark variants before any agent repairs.
-
-| Variant | Dafny | Fuzzing |
-| --- | --- | --- |
-| `max_integer/verified` | verified | 107/107 pass |
-| `max_integer/buggy` | proof fails | 3/107 pass |
-| `array_max/verified` | verified | 109/109 pass |
-| `array_max/buggy` | proof fails | 96/109 pass |
-| `array_max/incomplete` | proof fails | 109/109 pass |
-| `linear_search/verified` | verified | 107/107 pass |
-| `linear_search/buggy` | proof fails | 99/107 pass |
-| `linear_search/incomplete` | proof fails | 107/107 pass |
-
-Only eight inputs exposed the linear search bug. The loop skips the last
-element, so a search fails when the target appears only there. Both variants
-with missing invariants passed every sampled test. A passing sample can still
-miss a bug.
-
-## Try an agent repair
-
-[Configure a model endpoint](docs/agents.md#llm-endpoint) first. This command
-sends the example to the configured provider and can incur API charges.
+Start with one problem and two calls per strategy. This example makes at
+most six requests across both models.
 
 ```sh
-python scripts/run_agents.py repair benchmarks/array_max/buggy.dfy --approve-spec
+python evaluate.py --models openai deepseek --benchmark array_max --attempts 2 --output build/pilot.jsonl
 ```
 
-Review the proposed contract in the terminal. Execution of generated programs
-is opt-in. Only use `--execute` in an environment where you trust the code
-to run with your account's permissions.
+For a larger run, omit `--benchmark`. Choose one task at a time with
+`--task translate` (default), `--task buggy` or `--task incomplete`.
 
-## Further reading
+```sh
+python evaluate.py --models openai deepseek anthropic --task buggy --attempts 3 --repeats 5 --output build/repairs.jsonl
+```
 
-- [Python examples and tests](docs/usage.md)
-- [Verification, fuzzing and replay](docs/benchmarks.md)
-- [Agent configuration, safeguards and run statuses](docs/agents.md)
-- [Benchmark inputs and oracles](benchmarks/README.md)
-- [Evaluating the agents](evaluation/agents/README.md)
+The larger example can make up to 225 requests. Each model gets the same
+problems and call limit. For every problem and repetition, both strategies
+share the same first answer and stop at the first success.
+
+- **Independent** repeats the original prompt without prior answers.
+- **Guided** sends the previous answer and up to four diagnostics. The
+  Prover can edit proof annotations only. The Corrector can change the
+  implementation after a failed proof attempt or a concrete test failure.
+
+The verifier checks the fixed contract and the target method's proof result.
+With `--execute`, passing also requires passing the Python oracle. Each pair
+uses identical edge cases and random inputs (`--cases 10 --seed 42` by
+default, seed incremented per repetition). The seed controls test inputs,
+not model sampling.
+
+### Read the output
+
+`first`, `independent` and `guided` count successes on completed pairs.
+`gain(pp)` is 100 times (guided successes minus independent successes)
+divided by completed pairs. Wins and losses count pairs where only one
+strategy succeeded. A provider or tool error excludes the pair from all
+three scores and appears in the errors column. Check those counts before
+comparing models. The command exits nonzero for incomplete measurements.
+
+Each JSONL row records one pair with both sequences of attempts, sources,
+feedback and outcomes. Use a new output path for each run. Keep the profile
+file and Git revision with your report.
+
+The experiment controls for the number of attempts, not tokens or cost.
+A deterministic endpoint may repeat the same answer. Three problems are
+enough to inspect individual repairs but too few to rank models generally.
+
+The [original framework](https://github.com/NikhilMahalingam/dafny-formal-verification/tree/archive/full-framework)
+is preserved separately.
