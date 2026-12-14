@@ -116,15 +116,12 @@ def test_attempt_summary_scrubs_feedback_before_truncating_but_keeps_the_proposa
     assert summary.proposal.startswith(f"// {path}")
 
 
-def test_agent_modules_do_not_load_safeguards_at_run_time():
-    import subprocess
-    import sys
+def test_agent_input_uses_the_concrete_frozen_specification_type():
+    from typing import get_type_hints
 
-    code = ("import sys, dafny_agents.agents.messages, dafny_agents.agents.schemas, "
-            "dafny_agents.agents.prompting, dafny_agents.agents.base; "
-            "print([name for name in sys.modules if 'safeguards' in name])")
-    output = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
-    assert output.stdout.strip() == "[]"
+    from dafny_agents.safeguards.specification import FrozenSpecification
+
+    assert get_type_hints(AgentInput)["frozen_contract"] == FrozenSpecification | None
 
 
 def test_agent_input_has_no_field_for_ground_truth():

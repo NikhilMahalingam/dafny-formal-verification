@@ -367,9 +367,9 @@ The supported layout is a single top-level method with a body and optional
 top-level function or predicate definitions with bodies. All such helpers are
 protected, including transitive dependencies. Modules, classes, imports,
 includes, extra methods, and clauses with ungrouped brace expressions are outside
-this subset. The safeguard checks specification preservation. Dafny proof checks
-and safeguards for verification directives, assumptions, and execution are
-separate concerns.
+this subset. The safeguard checks specification preservation. Verification
+directives and assumptions are checked separately by the integrity safeguard
+(see "Check an agent's candidate program").
 
 ## Benchmark plans
 
@@ -415,3 +415,40 @@ than DeepSeek; otherwise a top-level `thinking` field is sent, which strict
 servers reject. SDK retries are off (`LLM_MAX_RETRIES=0`), so every request is
 visible to the caller's budget. Unit tests use `dafny_agents.llm.testing.FakeProvider`
 and need no key or network.
+
+## Check an agent's candidate program
+
+Agents (below) return complete Dafny programs. `evaluate_candidate` decides
+whether a proposal counts, running these checks in order and stopping at the
+first rejection:
+
+1. `check_integrity` (pure Python) rejects `assume`, `expect`, `print`, any
+   `{:...}` or `@` attribute, `decreases *`, `include`, `import`, `module`,
+   `class`, `trait`, `iterator`, `extern`, declarations and loops without a
+   body, and non-ASCII identifiers. Comments and string literals never
+   trigger it.
+2. When the executable code must not change (the Prover), the executable
+   fingerprint must equal the original's. It ignores comments, loop
+   `invariant` and `decreases` clauses and plain `assert e;` statements, and
+   nothing else.
+3. With a frozen contract, `check_specification` must report it preserved.
+4. Dafny verifies the program as `candidate.dfy` in a temporary directory.
+   Success also needs Dafny's per-method log to show that the target method
+   itself verified, so a file whose method has no proof obligations is
+   `no_obligations`, not `verified`.
+
+```python
+from dafny_agents.agents import check_contract_vacuity, evaluate_candidate
+from dafny_agents.safeguards import freeze_specification
+
+frozen = freeze_specification(reviewed_source)
+print(check_contract_vacuity(frozen, reviewed_source).ok)  # False for `requires false`
+evaluation = evaluate_candidate(proposal, frozen_contract=frozen)
+print(evaluation.verdict, evaluation.feedback)
+```
+
+`evaluation.feedback` is safe to show to a model: it holds only path-free
+Dafny diagnostics and fixed messages. Raw tool output stays in the record.
+`check_contract_vacuity` replaces the method body with `assert false;`; if
+that verifies, the precondition can never hold and the contract is rejected.
+

@@ -8,6 +8,7 @@ module bump ``PROMPTING_VERSION`` instead. ``BaseAgent`` records both in each re
 
 from collections.abc import Iterable
 
+from ..safeguards.specification import FrozenSpecification
 from .messages import (
     CANDIDATE_NAME,
     AttemptSummary,
@@ -37,7 +38,7 @@ Rules for every program you return:
 Reply with one json object and nothing else. It must match the json example you are given,
 with exactly the same keys."""
 
-# render_contract (the frozen-contract section) is deferred to phase B.
+CONTRACT_TITLE = "Frozen contract (keep every line exactly as written)"
 
 
 def bounded(text: str, max_bytes: int) -> str:
@@ -63,6 +64,21 @@ def render_candidate(source: str) -> str:
 def render_json_example(example: str) -> str:
     """The reply instruction plus a response model's ``EXAMPLE``."""
     return f"Reply with one json object shaped like this example:\n```json\n{example.strip()}\n```"
+
+
+def contract_text(frozen: FrozenSpecification) -> str:
+    """Helper definitions, then the method's signature with one clause per line (no body).
+
+    Only text taken from the source itself: no digest and no separate method name."""
+    header = [frozen.signature.rstrip(), *(f"  {text.rstrip()}" for _, text in frozen.clauses)]
+    parts = [text.rstrip() for _, text in frozen.dependencies]
+    parts.append("\n".join(header))
+    return "\n\n".join(parts)
+
+
+def render_contract(frozen: FrozenSpecification) -> str:
+    """The frozen contract as a titled section with a fenced Dafny block."""
+    return f"{CONTRACT_TITLE}\n```dafny\n{contract_text(frozen)}\n```"
 
 
 def render_diagnostics(

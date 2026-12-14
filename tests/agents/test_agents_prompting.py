@@ -1,8 +1,10 @@
 from dafny_agents.agents.messages import AttemptSummary, DiagnosticView, FuzzFailureView
 from dafny_agents.agents.prompting import (
+    CONTRACT_TITLE,
     SYSTEM_PREAMBLE,
     bounded,
     render_candidate,
+    render_contract,
     render_diagnostics,
     render_fuzz_failures,
     render_history,
@@ -10,6 +12,7 @@ from dafny_agents.agents.prompting import (
     render_sections,
 )
 from dafny_agents.agents.schemas import TranslatorResponse
+from dafny_agents.safeguards.specification import FrozenSpecification
 
 
 def test_preamble_states_the_shared_rules_and_mentions_json():
@@ -94,3 +97,39 @@ def test_render_history_respects_its_byte_budget():
     text = render_history(history, max_bytes=7000)
     assert len(text.encode()) <= 7000
     assert "Your proposal 3" in text and "Your proposal 1" not in text
+
+
+def test_render_contract_shows_helpers_signature_and_clauses_only():
+    frozen = FrozenSpecification(
+        method_name="LinearSearch",
+        signature="method LinearSearch(a: array<int>, key: int) returns (index: int)",
+        clauses=(
+            ("requires", "requires Sorted(a[..])"),
+            ("ensures", "ensures -1 <= index < a.Length"),
+            ("ensures", "ensures 0 <= index ==> a[index] == key\n    // keep this comment"),
+        ),
+        dependencies=(
+            ("Sorted",
+             "predicate Sorted(s: seq<int>)\n{\n  forall i, j :: 0 <= i < j < |s| ==> s[i] <= s[j]\n}"),
+        ),
+        sha256="ab" * 32,
+    )
+    assert render_contract(frozen) == (
+        f"{CONTRACT_TITLE}\n```dafny\n"
+        "predicate Sorted(s: seq<int>)\n{\n  forall i, j :: 0 <= i < j < |s| ==> s[i] <= s[j]\n}\n\n"
+        "method LinearSearch(a: array<int>, key: int) returns (index: int)\n"
+        "  requires Sorted(a[..])\n"
+        "  ensures -1 <= index < a.Length\n"
+        "  ensures 0 <= index ==> a[index] == key\n    // keep this comment\n"
+        "```"
+    )
+    assert "ab" * 32 not in render_contract(frozen)
+
+
+def test_render_contract_without_clauses_or_helpers_and_inside_sections():
+    frozen = FrozenSpecification("M", "method M()", (), (), "0" * 64)
+    assert render_contract(frozen) == f"{CONTRACT_TITLE}\n```dafny\nmethod M()\n```"
+    text = render_sections([("Contract", render_contract(frozen))])
+    assert text == f"Contract\n{CONTRACT_TITLE}\n```dafny\nmethod M()\n```\n"
+    for fragment in ("/", "\\", ".dfy", "sha256"):
+        assert fragment not in render_contract(frozen)
