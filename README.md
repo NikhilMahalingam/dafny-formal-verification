@@ -524,3 +524,57 @@ if result.response and result.response.program is not None:
 
 The benchmark ID only selects the rule text; it never reaches the prompt.
 
+## Agent pipeline
+
+`dafny_agents.pipeline` runs the Translator, Prover and Corrector inside a
+budget, under the safeguards above and, only when execution is allowed, the
+fuzzer. `run_repair(source, provider=..., config=PipelineConfig(...))`
+repairs a program under its own frozen contract; `run_translate(requirements,
+signature, ...)` writes one from requirements. A verification failure goes to
+the Prover first, then to the Corrector; a fuzzing failure goes straight to
+the Corrector with the failing cases. A proposal replaces the current program
+only when it stays within the safeguards and parses, resolves and reaches
+Dafny.
+
+A contract counts as reviewed only when an approval matches its frozen
+`sha256`. Without one, the best status is `VERIFIED_UNREVIEWED_CONTRACT`.
+
+| Status | Meaning |
+| --- | --- |
+| `VERIFIED_AND_TESTED` | Verified under a reviewed contract, safeguards passed, fuzzing passed |
+| `VERIFIED_UNTESTED` | The same, but execution was not allowed or fuzzing was unavailable |
+| `VERIFIED_UNREVIEWED_CONTRACT` | Verified, but nobody approved the contract |
+| `VERIFIED_BUT_WRONG` | Verified, but fuzzing found oracle failures: the contract is too weak |
+| `NEEDS_CONTRACT_REVIEW` | The Corrector reported that the contract cannot be met |
+| `BUDGET_EXHAUSTED` | Attempts, tokens or time ran out; the best attempt is recorded |
+| `PROVIDER_FAILURE` | The provider failed and its one retry failed too, or it rejected the request |
+| `INPUT_REJECTED` | The input cannot be frozen, fails integrity, or has a vacuous contract |
+| `CONTRACT_REJECTED_BY_REVIEWER` | A person declined the frozen contract |
+| `EVALUATION_ERROR` | The fuzzing harness itself failed; not a model failure |
+
+Every run writes `build/agent-runs/<UTC timestamp>-<id>/` with `run.json`,
+`steps.jsonl`, `calls.jsonl` (full model messages and responses),
+`candidates/`, `final.dfy` and `approvals.jsonl`. Files are never
+overwritten, and `dafny_agents.pipeline.replay(run_dir)` checks a run
+directory without model calls.
+
+### Running the pipeline
+
+```bash
+python scripts/run_agents.py repair benchmarks/array_max/buggy.dfy --oracle array_max --execute --approve-spec
+python scripts/run_agents.py translate --requirements benchmarks/array_max/requirements.md \
+    --signature benchmarks/array_max/signature.dfy --oracle array_max --execute
+python scripts/run_agents.py evaluate --suite all --repetitions 3 --execute --output build/agent-eval/first
+```
+
+LLM settings come from the `LLM_*` variables, then `.env`. Programs written by
+a model are compiled and run only with `--execute`; there is no sandbox, so
+use it only on a machine where that is acceptable. A contract is reviewed
+through `--approve-spec` (interactive terminal only), a matching
+`--approvals FILE` entry, or, in `evaluate`,
+`evaluation/agents/reviewed_contracts.json`, which a person writes with
+`python evaluation/agents/review_contracts.py --reviewer "<name>"`. The exit
+code is 0 for a verified status, 1 otherwise and 2 for a usage or
+configuration error. See [evaluation/agents/README.md](evaluation/agents/README.md)
+for the evaluation table and how to replay a suite.
+
