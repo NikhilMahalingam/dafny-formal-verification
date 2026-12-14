@@ -452,3 +452,27 @@ Dafny diagnostics and fixed messages. Raw tool output stays in the record.
 `check_contract_vacuity` replaces the method body with `assert false;`; if
 that verifies, the precondition can never hold and the contract is rejected.
 
+## Agents
+
+Each agent makes exactly one model call per `propose` and returns an
+`AgentResult` with a status (`proposed`, `malformed`, `empty`,
+`provider_unavailable` or `provider_rejected`), the parsed response and a
+call summary without message bodies. Agents never see file paths, benchmark
+names, manifest labels or reference sources.
+
+### Translator
+
+`TranslatorAgent` turns English requirements and a required method signature
+into a complete Dafny program with a contract and an implementation. The
+signature comes from `benchmarks/<id>/signature.dfy`, which holds only the
+method header. `check_translation` runs the integrity check, the signature
+and single-method checks, and `freeze_specification`, in that order.
+
+A translated program that verifies is **verified against the contract the
+model wrote**. Whether that contract matches the requirements is a separate
+result. `dafny_agents.evaluation.contract_adequacy` compares it with the
+reference contract using one Dafny lemma per property (input domain covered,
+not too weak, not too strong) plus a syntactic frame check. It is
+evaluator-only and never feeds a prompt. Outside evaluation, a contract
+counts as reviewed only when a human approves its frozen `sha256`.
+

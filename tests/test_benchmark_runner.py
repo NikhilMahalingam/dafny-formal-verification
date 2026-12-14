@@ -57,7 +57,7 @@ def test_existing_manifest_evaluates_all_variants_without_changing_sources():
 
     assert verify.call_count == 8
     assert {call.args[0] for call in verify.call_args_list} == {
-        path for path in sources if path.suffix == ".dfy"
+        path for path in sources if path.suffix == ".dfy" and path.name != "signature.dfy"
     }
     assert summarize_results(results) == {
         "total_variants": 8,
