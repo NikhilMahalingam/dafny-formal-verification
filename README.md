@@ -330,6 +330,47 @@ incorrect outputs are measured outcomes. See the
 [benchmark evaluation notes](evaluation/buggy_benchmarks.md) for results and
 counterexamples.
 
+## Preserve a reviewed Dafny specification
+
+The Python interface takes Dafny source text. Freeze the reviewed original once
+and keep that object for every attempt to change the implementation or proof.
+
+```python
+from pathlib import Path
+
+from dafny_agents.safeguards import check_specification, freeze_specification
+
+reviewed = Path("benchmarks/array_max/verified.dfy").read_text(encoding="utf-8")
+frozen = freeze_specification(reviewed)
+candidate = Path("benchmarks/array_max/incomplete.dfy").read_text(encoding="utf-8")
+result = check_specification(frozen, candidate)
+print(result.preserved, result.changes, result.error)
+```
+
+`FrozenSpecification` contains the method name, source signature, ordered
+contract clauses, helper definitions, and a SHA-256 digest. The check returns
+a `SpecificationCheck` with `preserved`, `changes` such as `("ensures",)` or
+`("dependency:Allowed",)`, and `error` when comparison was unavailable.
+`freeze_specification` raises `SpecificationError` when the original cannot be
+processed. Missing Dafny, resolution errors, and unsupported source layouts
+reject the candidate with an explanation.
+
+A lexical scan tracks comments, literals, and delimiters. The safeguard then
+uses `dafny resolve --print` to confirm the declaration boundaries. This was
+tested with Dafny 4.11.0. It compares the original protected text directly, so
+even a formatting change inside the protected text can trigger a rejection.
+Multiline clauses and quantified expressions are supported. The editable method
+body can contain changes to executable statements, assertions, loop invariants,
+and loop termination measures. Loop-level `decreases *` is rejected.
+
+The supported layout is a single top-level method with a body and optional
+top-level function or predicate definitions with bodies. All such helpers are
+protected, including transitive dependencies. Modules, classes, imports,
+includes, extra methods, and clauses with ungrouped brace expressions are outside
+this subset. The safeguard checks specification preservation. Dafny proof checks
+and safeguards for verification directives, assumptions, and execution are
+separate concerns.
+
 ## Benchmark plans
 
 The custom benchmarks will support development, logic repair, fuzzing, and
