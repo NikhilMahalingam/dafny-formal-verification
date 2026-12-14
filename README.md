@@ -380,8 +380,38 @@ the oracles, manifest, and planned separation of agent inputs from ground truth.
 DafnyBench will help scale experiments in proof annotation generation and
 proof repair. Its integration will be handled in a separate future task.
 
-## Future LLM configuration
+## LLM endpoint
 
-`.env.example` lists placeholders for future LLM configuration. The current
-scaffold needs no credentials and does not read an environment file. When this
-configuration is needed, use a local `.env` file, which Git ignores.
+The agents call any OpenAI-compatible Chat Completions endpoint through
+`dafny_agents.llm`. Copy `.env.example` to `.env`, which Git ignores, and set
+`LLM_API_KEY`. The key is read from the environment or `.env` only and is
+never written to logs or run records. Check the connection with:
+
+```bash
+python scripts/check_llm.py
+```
+
+It exits with status 1 and a message if the key is missing or the call fails.
+
+DeepSeek is the default, so only `LLM_API_KEY` is needed. To switch
+endpoints, change the environment only:
+
+```bash
+# OpenAI
+LLM_BASE_URL=https://api.openai.com/v1
+LLM_MODEL=gpt-4.1-mini
+LLM_THINKING=provider_default
+
+# Local Ollama (any non-empty key works)
+LLM_BASE_URL=http://localhost:11434/v1
+LLM_MODEL=qwen2.5-coder
+LLM_API_KEY=ollama
+LLM_THINKING=provider_default
+```
+
+vLLM works the same way with `LLM_BASE_URL=http://localhost:8000/v1` and the
+served model name. Set `LLM_THINKING=provider_default` for any server other
+than DeepSeek; otherwise a top-level `thinking` field is sent, which strict
+servers reject. SDK retries are off (`LLM_MAX_RETRIES=0`), so every request is
+visible to the caller's budget. Unit tests use `dafny_agents.llm.testing.FakeProvider`
+and need no key or network.
