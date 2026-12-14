@@ -1,4 +1,4 @@
-"""The Translator: English requirements plus a required signature to a Dafny method (06.2).
+"""Translate requirements and a signature into a Dafny method.
 
 A program that passes ``check_translation`` and then ``evaluate_candidate(program,
 frozen_contract=None)`` is verified against a contract **the model wrote**. Whether that
@@ -15,10 +15,9 @@ from ..safeguards.integrity import IntegrityCheck, check_integrity
 from ..safeguards.specification import (
     FrozenSpecification,
     SpecificationError,
-    _matching_delimiters,  # the 05.1 tokenizer helpers: pure Python, comments and literals skipped
-    _tokenize,
     freeze_specification,
 )
+from ..safeguards.syntax import matching_delimiters, tokenize
 from .base import BaseAgent
 from .candidate import INTEGRITY_FEEDBACK
 from .messages import FEEDBACK_MAX_BYTES, AgentInput, truncate_utf8
@@ -151,12 +150,12 @@ def _header(tokens: list, pairs: dict[int, int], start: int) -> tuple[str, ...]:
 def _textual_problems(program: str, signature: str) -> list[str]:
     """The signature and method-count checks, on tokens (comments and spacing ignored)."""
     try:
-        tokens = _tokenize(program)
-        pairs = _matching_delimiters(tokens)
+        tokens = tokenize(program)
+        pairs = matching_delimiters(tokens)
     except SpecificationError:
         return [UNBALANCED_FEEDBACK]
     try:
-        wanted = tuple(token.text for token in _tokenize(signature.strip()))
+        wanted = tuple(token.text for token in tokenize(signature.strip()))
     except SpecificationError:
         wanted = ()
     depths = _depths(tokens)
@@ -184,8 +183,8 @@ def _shape(program: str, signature: str) -> tuple[list[str], FrozenSpecification
     if problems:
         return problems, None, None
     try:
-        frozen = freeze_specification(program)  # runs `dafny resolve`
-    except SpecificationError as exc:  # may hold temporary paths: record only
+        frozen = freeze_specification(program)  #runs `dafny resolve`
+    except SpecificationError as exc:  #may hold temporary paths: record only
         return [LAYOUT_FEEDBACK], None, str(exc)
     return [], frozen, None
 
@@ -194,7 +193,7 @@ def check_translation_shape(program: str, signature: str) -> list[str]:
     """Model-safe problems with the program's shape; an empty list means the shape is fine.
 
     Checks, in order: the required signature on a single top-level method (on tokens), then
-    the 05.1 layout by trying ``freeze_specification``, which runs Dafny. A layout failure
+    the supported method layout by trying ``freeze_specification``, which runs Dafny. A layout failure
     gives a fixed message; the raw ``SpecificationError`` text is available only through
     ``check_translation``.
     """
@@ -203,14 +202,14 @@ def check_translation_shape(program: str, signature: str) -> list[str]:
 
 @dataclass(frozen=True)
 class TranslationCheck:
-    """The pre-verification checks of one translation, in the plan's order.
+    """Check the translation before verification.
 
     ``frozen`` is kept for reuse (vacuity probe, later Prover and Corrector runs), so the
     program is never frozen twice. ``specification_error`` is the raw freeze error for the
     record; it can contain temporary paths and is never shown to the model.
     """
 
-    problems: tuple[str, ...]  # model-safe
+    problems: tuple[str, ...]  #model-safe
     integrity: IntegrityCheck
     frozen: FrozenSpecification | None
     specification_error: str | None = None

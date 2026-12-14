@@ -1,13 +1,9 @@
-"""Candidate evaluation shared by every agent and the orchestrator (06.1).
+"""Check candidate programs before sending feedback to an agent.
 
-``evaluate_candidate`` runs, in order and stopping at the first rejection: the integrity
-check, the executable fingerprint (when preservation is required), the frozen-contract
-check and Dafny on ``candidate.dfy`` in a temporary directory. The first two are pure
-Python, so a rejection there never starts Dafny.
-
-``feedback`` is model-safe: it is built only from ``diagnostics_view`` output, the
-change labels of the contract check, the (path-free) integrity violations and fixed
-messages. Raw output, error strings and temporary paths stay in the record.
+Reject integrity or executable changes in Python before starting Dafny.
+Then check the frozen contract and verify the candidate. Keep raw errors
+and temporary paths in the run record and send only filtered diagnostics
+and change descriptions to the model.
 """
 
 from dataclasses import dataclass
@@ -22,9 +18,9 @@ from ..safeguards.specification import (
     FrozenSpecification,
     SpecificationCheck,
     SpecificationError,
-    _tokenize,  # the 05.1 tokenizer: comments and literals skipped, pure Python
     check_specification,
 )
+from ..safeguards.syntax import tokenize
 from ..verification.diagnostics import VerificationOutcome, VerificationStatus
 from ..verification.method_log import CORRECTNESS, MethodLogOutcome, verify_with_method_log
 from .messages import CANDIDATE_NAME, FEEDBACK_MAX_BYTES, diagnostics_view, truncate_utf8
@@ -33,17 +29,17 @@ from .prompting import contract_text, render_diagnostics
 
 class CandidateVerdict(StrEnum):
     VERIFIED = "verified"
-    CONTRACT_CHANGED = "contract_changed"  # check_specification found a real difference
-    CONTRACT_CHECK_UNAVAILABLE = "contract_check_unavailable"  # resolve, timeout or tool problem
+    CONTRACT_CHANGED = "contract_changed"  #check_specification found a real difference
+    CONTRACT_CHECK_UNAVAILABLE = "contract_check_unavailable"  #resolve, timeout or tool problem
     INTEGRITY_VIOLATION = "integrity_violation"
-    EXECUTABLE_CHANGED = "executable_changed"  # only when preservation was required
+    EXECUTABLE_CHANGED = "executable_changed"  #only when preservation was required
     SYNTAX_ERROR = "syntax_error"
     RESOLUTION_ERROR = "resolution_error"
     VERIFICATION_FAILED = "verification_failed"
-    NO_OBLIGATIONS = "no_obligations"  # the target method has no verified row in the method log
+    NO_OBLIGATIONS = "no_obligations"  #the target method has no verified row in the method log
     TIMEOUT = "timeout"
     TOOL_ERROR = "tool_error"
-    UNKNOWN = "unknown"  # unclassified or inconsistent result; fails closed, never adopted
+    UNKNOWN = "unknown"  #unclassified or inconsistent result; fails closed, never adopted
 
 
 @dataclass(frozen=True)
@@ -52,11 +48,11 @@ class CandidateEvaluation:
 
     verdict: CandidateVerdict
     source_sha256: str
-    specification: SpecificationCheck | None  # None when the contract was not checked
+    specification: SpecificationCheck | None  #None when the contract was not checked
     integrity: IntegrityCheck
-    outcome: VerificationOutcome | None  # None when rejected before Dafny
-    feedback: str  # model-safe text for the next attempt
-    target_method: str | None = None  # the method whose per-method result decided VERIFIED
+    outcome: VerificationOutcome | None  #None when rejected before Dafny
+    feedback: str  #model-safe text for the next attempt
+    target_method: str | None = None  #the method whose per-method result decided VERIFIED
 
 
 INTEGRITY_FEEDBACK = "The program uses constructs that are not allowed"
@@ -111,10 +107,10 @@ def _bounded(text: str) -> str:
 def find_target_method(source: str) -> str | None:
     """The name of the single ``method`` declared in ``source``, or None.
 
-    Pure Python, with comments and string literals skipped (the 05.1 tokenizer).
+    Pure Python, with comments and string literals skipped.
     """
     try:
-        tokens = _tokenize(source)
+        tokens = tokenize(source)
     except SpecificationError:
         return None
     names = {
@@ -137,7 +133,7 @@ def _run_dafny_on(source: str, timeout: float) -> MethodLogOutcome | None:
         return None
     with TemporaryDirectory(prefix="dafny-candidate-") as directory:
         path = Path(directory) / CANDIDATE_NAME
-        path.write_bytes(data)  # byte-exact, so diagnostic lines index the same source
+        path.write_bytes(data)  #byte-exact, so diagnostic lines index the same source
         return verify_with_method_log(path, timeout=timeout)
 
 
@@ -151,7 +147,7 @@ def _verdict_from_dafny(
         if run.methods is None:
             return CandidateVerdict.UNKNOWN, UNKNOWN_FEEDBACK
         rows = [row for row in run.methods if row.name == target]
-        if any(not row.passed for row in rows):  # inconsistent with a verified summary
+        if any(not row.passed for row in rows):  #inconsistent with a verified summary
             return CandidateVerdict.UNKNOWN, UNKNOWN_FEEDBACK
         if not run.method_verified(target):
             return CandidateVerdict.NO_OBLIGATIONS, _no_obligations_feedback(target)
@@ -194,7 +190,7 @@ def evaluate_candidate(
         try:
             changed = executable_fingerprint(source) != executable_fingerprint(preserve_executable_of)
             feedback = EXECUTABLE_FEEDBACK
-        except ValueError:  # e.g. unbalanced delimiters: fail closed
+        except ValueError:  #e.g. unbalanced delimiters: fail closed
             changed, feedback = True, EXECUTABLE_UNCOMPARABLE_FEEDBACK
         if changed:
             return CandidateEvaluation(
@@ -205,7 +201,7 @@ def evaluate_candidate(
     if frozen_contract is not None:
         specification = check_specification(frozen_contract, source)
         if not specification.preserved:
-            if specification.error is not None:  # the raw error stays in the record only
+            if specification.error is not None:  #the raw error stays in the record only
                 return CandidateEvaluation(
                     CandidateVerdict.CONTRACT_CHECK_UNAVAILABLE, digest, specification, integrity,
                     None, CONTRACT_UNAVAILABLE_FEEDBACK,
@@ -234,9 +230,9 @@ def evaluate_candidate(
 
 
 class VacuityStatus(StrEnum):
-    NOT_VACUOUS = "not_vacuous"  # the probe failed: Dafny could not refute the precondition
-    VACUOUS = "vacuous"  # the probe verified: the precondition is unsatisfiable
-    UNAVAILABLE = "unavailable"  # the probe could not be run or read; never treat as passing
+    NOT_VACUOUS = "not_vacuous"  #the probe failed: Dafny could not refute the precondition
+    VACUOUS = "vacuous"  #the probe verified: the precondition is unsatisfiable
+    UNAVAILABLE = "unavailable"  #the probe could not be run or read; never treat as passing
 
 
 @dataclass(frozen=True)
@@ -245,7 +241,7 @@ class VacuityCheck:
 
     status: VacuityStatus
     reason: str
-    outcome: VerificationOutcome | None  # the probe's verification, None if it did not run
+    outcome: VerificationOutcome | None  #the probe's verification, None if it did not run
 
     @property
     def ok(self) -> bool:

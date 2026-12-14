@@ -1,4 +1,4 @@
-"""Evaluator-only contract adequacy: compare a translated contract with the reference (06.2).
+"""Evaluator-only contract adequacy: compare a translated contract with the reference.
 
 This module reads ground truth (a reference contract and, for supporting evidence, the
 reference and buggy bodies). It must never be imported by ``dafny_agents.agents`` or by any
@@ -35,11 +35,9 @@ from .._dafny_process import check_timeout
 from ..safeguards.specification import (
     FrozenSpecification,
     SpecificationError,
-    _declarations,  # the 05.1 tokenizer helpers: pure Python, comments and literals skipped
-    _matching_delimiters,
-    _tokenize,
     freeze_specification,
 )
+from ..safeguards.syntax import matching_delimiters, parse_declarations, tokenize
 from ..verification.diagnostics import VerificationOutcome, VerificationStatus
 from ..verification.method_log import CORRECTNESS, MethodLogOutcome, verify_with_method_log
 
@@ -62,21 +60,21 @@ _CLOSERS = frozenset({")", "]", "}"})
 
 
 class AdequacyVerdict(StrEnum):
-    ADEQUATE = "adequate"  # all four properties hold
-    INADEQUATE = "inadequate"  # at least one property fails
-    INCONCLUSIVE = "inconclusive"  # none fails, but at least one could not be decided
+    ADEQUATE = "adequate"  #all four properties hold
+    INADEQUATE = "inadequate"  #at least one property fails
+    INCONCLUSIVE = "inconclusive"  #none fails, but at least one could not be decided
 
 
 class AdequacyProperty(StrEnum):
-    DOMAIN_COVERED = "domain_covered"  # failure: precondition too strong
-    NOT_TOO_WEAK = "not_too_weak"  # failure: C accepts results the requirements forbid
-    NOT_TOO_STRONG = "not_too_strong"  # failure: C rejects correct results
-    FRAME = "frame"  # failure: C may modify state R may not
+    DOMAIN_COVERED = "domain_covered"  #failure: precondition too strong
+    NOT_TOO_WEAK = "not_too_weak"  #failure: C accepts results the requirements forbid
+    NOT_TOO_STRONG = "not_too_strong"  #failure: C rejects correct results
+    FRAME = "frame"  #failure: C may modify state R may not
 
 
 class PropertyStatus(StrEnum):
     HOLDS = "holds"
-    FAILS = "fails"  # Dafny could not prove the lemma and reported nothing else
+    FAILS = "fails"  #Dafny could not prove the lemma and reported nothing else
     INCONCLUSIVE = "inconclusive"
 
 
@@ -85,15 +83,15 @@ class PropertyResult:
     property: AdequacyProperty
     status: PropertyStatus
     reason: str
-    outcome: VerificationOutcome | None = None  # the lemma's verification, when Dafny ran
+    outcome: VerificationOutcome | None = None  #the lemma's verification, when Dafny ran
 
 
 @dataclass(frozen=True)
 class TransplantEvidence:
     """Supporting evidence only. ``None`` means the run was skipped or could not be read."""
 
-    reference_body_verified: bool | None  # the reference body under C (expected: True)
-    buggy_body_verified: bool | None  # the buggy body under C (expected: False)
+    reference_body_verified: bool | None  #the reference body under C (expected: True)
+    buggy_body_verified: bool | None  #the buggy body under C (expected: False)
 
 
 @dataclass(frozen=True)
@@ -101,10 +99,10 @@ class AdequacyReport:
     verdict: AdequacyVerdict
     properties: tuple[PropertyResult, ...]
     reason: str
-    reference_sha256: str | None  # FrozenSpecification.sha256 of each side, when frozen
+    reference_sha256: str | None  #FrozenSpecification.sha256 of each side, when frozen
     candidate_sha256: str | None
     transplant: TransplantEvidence | None = None
-    error: str | None = None  # raw freeze error, for the record
+    error: str | None = None  #raw freeze error, for the record
 
     @property
     def adequate(self) -> bool:
@@ -125,7 +123,7 @@ class LemmaResult:
     outcome: VerificationOutcome | None
 
 
-LemmaRunner = Callable[[str, str, float], LemmaResult]  # (source, lemma name, timeout)
+LemmaRunner = Callable[[str, str, float], LemmaResult]  #(source, lemma name, timeout)
 
 
 class ComparisonUnavailable(Exception):
@@ -134,11 +132,11 @@ class ComparisonUnavailable(Exception):
 
 @dataclass(frozen=True)
 class _Contract:
-    requires: tuple[str, ...]  # renamed expressions, keyword removed
+    requires: tuple[str, ...]  #renamed expressions, keyword removed
     ensures: tuple[str, ...]
-    frame: tuple[tuple[str, ...], ...]  # token texts of each modifies frame expression (original names)
-    clauses: tuple[str, ...]  # renamed clauses with their keyword, for transplants
-    helpers: tuple[str, ...]  # renamed helper definitions
+    frame: tuple[tuple[str, ...], ...]  #token texts of each modifies frame expression (original names)
+    clauses: tuple[str, ...]  #renamed clauses with their keyword, for transplants
+    helpers: tuple[str, ...]  #renamed helper definitions
     two_state: bool
 
 
@@ -148,26 +146,26 @@ class ContractComparison:
 
     method_name: str
     signature: str
-    parameters: str  # lemma parameters: the method's parameters, then its results
-    inputs: str  # the method's parameters only
+    parameters: str  #lemma parameters: the method's parameters, then its results
+    inputs: str  #the method's parameters only
     reference: _Contract
     candidate: _Contract
-    reference_names: dict[str, str]  # reference helper name -> renamed
+    reference_names: dict[str, str]  #reference helper name -> renamed
 
     @property
     def prelude(self) -> str:
         return "\n\n".join([*self.reference.helpers, *self.candidate.helpers])
 
 
-# Pure-Python preparation --------------------------------------------------------------------------
+#Pure-Python preparation
 
 
 def _texts(text: str) -> list[str]:
-    return [token.text for token in _tokenize(text)]
+    return [token.text for token in tokenize(text)]
 
 
 def _words(text: str) -> set[str]:
-    return {token.text for token in _tokenize(text) if token.text[:1].isalpha()}
+    return {token.text for token in tokenize(text) if token.text[:1].isalpha()}
 
 
 def _fresh(prefix: str, name: str, used: set[str]) -> str:
@@ -182,7 +180,7 @@ def _fresh(prefix: str, name: str, used: set[str]) -> str:
 
 def rename_identifiers(text: str, names: dict[str, str]) -> str:
     """Replace identifier tokens (not member names after ``.``); comments and spacing are kept."""
-    tokens = _tokenize(text)
+    tokens = tokenize(text)
     parts = []
     position = 0
     for index, token in enumerate(tokens):
@@ -196,8 +194,8 @@ def rename_identifiers(text: str, names: dict[str, str]) -> str:
 
 def _signature_parts(signature: str) -> tuple[str, str]:
     """(parameters, results) text of ``method Name(params) [returns (results)]``."""
-    tokens = _tokenize(signature)
-    pairs = _matching_delimiters(tokens)
+    tokens = tokenize(signature)
+    pairs = matching_delimiters(tokens)
     if len(tokens) < 4 or tokens[0].text != "method" or tokens[2].text != "(":
         raise ComparisonUnavailable("The signature has type parameters, attributes or an unexpected form.")
     close = pairs[2]
@@ -216,7 +214,7 @@ def _frame_expressions(expression: str) -> tuple[tuple[str, ...], ...]:
     """Top-level comma-separated parts of a ``modifies`` clause, as token texts."""
     parts: list[list[str]] = [[]]
     depth = 0
-    for token in _tokenize(expression):
+    for token in tokenize(expression):
         if token.text in _CLOSERS:
             depth -= 1
         if token.text == "," and depth == 0:
@@ -232,7 +230,7 @@ def _contract(frozen: FrozenSpecification, names: dict[str, str]) -> _Contract:
     requires, ensures, frame, clauses = [], [], [], []
     words: set[str] = set()
     for kind, text in frozen.clauses:
-        tokens = _tokenize(text)
+        tokens = tokenize(text)
         expression = text[tokens[0].end:].strip()
         words |= {token.text for token in tokens}
         clauses.append(rename_identifiers(text, names))
@@ -244,7 +242,7 @@ def _contract(frozen: FrozenSpecification, names: dict[str, str]) -> _Contract:
             frame.extend(_frame_expressions(expression))
     helpers = []
     for _, text in frozen.dependencies:
-        words |= {token.text for token in _tokenize(text)}
+        words |= {token.text for token in tokenize(text)}
         helpers.append(rename_identifiers(text, names))
     return _Contract(
         tuple(requires), tuple(ensures), tuple(frame), tuple(clauses), tuple(helpers),
@@ -351,7 +349,7 @@ def run_lemma(source: str, lemma: str, timeout: float) -> LemmaResult:
     return classify_lemma_run(_verify_scratch(source, timeout), lemma)
 
 
-# The comparison -----------------------------------------------------------------------------------
+#The comparison
 
 
 def _all_inconclusive(reason: str) -> tuple[PropertyResult, ...]:
@@ -415,16 +413,16 @@ def compare_contracts(
     return _report(properties, reference, candidate, reason=reason)
 
 
-# Supporting evidence ------------------------------------------------------------------------------
+#Supporting evidence
 
 
 def method_body(source: str) -> str:
     """The braces-included body of the single method in ``source`` (pure Python).
 
-    Raises ``SpecificationError`` when the source is outside the 05.1 layout.
+    Raises ``SpecificationError`` when the source is outside the supported method layout.
     """
-    tokens = _tokenize(source)
-    declarations = _declarations(tokens, _matching_delimiters(tokens))
+    tokens = tokenize(source)
+    declarations = parse_declarations(tokens, matching_delimiters(tokens))
     method = next(decl for decl in declarations if decl.kind == "method")
     return source[method.body.start:method.body.end]
 
