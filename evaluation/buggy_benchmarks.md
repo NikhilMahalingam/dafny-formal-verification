@@ -1,5 +1,19 @@
 # Benchmark evaluation
 
+## What does a failed proof tell us?
+
+Consider two changes to array maximum. Stopping the loop one element early
+returns 3 for `[1, 3, 10]`. Removing the invariant that bounds the examined
+prefix leaves the executable code unchanged. Dafny rejects both versions.
+
+In the [combined run](#combined-verification-and-fuzzing-evaluation), the
+early exit produced 13 wrong answers in 109 cases. The version missing an
+invariant passed all 109. A counterexample gives a repair agent a concrete
+input to investigate. Passing every sampled case still leaves open the
+possibility of a bug on another input.
+
+## Experiment design
+
 This document contains ground truth for evaluating repairs. Provide the Dafny
 source to the agents separately from these notes.
 
@@ -338,5 +352,5 @@ The random batch produced these counterexamples.
 Run the same configuration and save the exact inputs and diagnostics locally.
 
 ```sh
-python scripts/evaluate_benchmarks.py --random-count 100 --seed 42 --json-output build/task_04_5_evaluation.json
+python scripts/evaluate_benchmarks.py --random-count 100 --seed 42 --json-output build/evaluation.json
 ```

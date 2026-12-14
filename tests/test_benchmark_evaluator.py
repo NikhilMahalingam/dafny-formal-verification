@@ -5,6 +5,7 @@ import pytest
 
 from dafny_agents._dafny_process import ProcessResult
 from dafny_agents.evaluation import benchmark_evaluator as evaluator
+from dafny_agents.evaluation.metrics import bug_detection, verification_summary
 from dafny_agents.fuzzing import (
     CompilationResult, CompilationStatus, ExecutionResult, ExecutionStatus, FailureCategory,
     FuzzFailure, FuzzingResult, FuzzingStatus,
@@ -97,6 +98,10 @@ def test_metrics_keep_faults_and_unavailable_measurements_separate(monkeypatch):
     assert conflict["classification"] == "implementation_bug"
     assert conflict["expected_verification"] == "fail"
     assert conflict["fuzzing"]["failures"][1]["actual"] == -1
+
+    saved_rows = json.loads(json.dumps(report["results"], default=str))
+    assert bug_detection(saved_rows) == detection
+    assert verification_summary(saved_rows) == verification_summary(report["results"])
 
 
 def test_verification_only_has_explicit_unavailable_fuzzing(monkeypatch, tmp_path):
