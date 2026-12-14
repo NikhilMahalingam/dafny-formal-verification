@@ -4,7 +4,18 @@ Invalid inputs raise TypeError or ValueError. With valid inputs, a wrong
 result, including a non-integer result, returns False.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from types import MappingProxyType
+
+
+# The acceptance rule of each benchmark's oracle in plain English, keyed by benchmark ID.
+# The orchestrator looks a rule up and passes only the text to an agent (as
+# ``FuzzFailureView.expected_description``); the ID itself never reaches a prompt.
+ORACLE_RULES: Mapping[str, str] = MappingProxyType({
+    "max_integer": "the larger of first and second (their shared value when they are equal)",
+    "array_max": "the largest element of values",
+    "linear_search": "any index i with values[i] == target, or -1 if target does not occur in values",
+})
 
 
 def _require_integer(value: object, name: str) -> None:
