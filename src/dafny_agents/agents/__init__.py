@@ -26,6 +26,7 @@ from .messages import (
     scrub_paths,
 )
 from .prompting import render_contract
+from .prover import ProverAgent, suggest_from_diagnostics
 from .schemas import CorrectorResponse, Diagnosis, ProverResponse, TranslatorResponse
 
 from .translator import TranslationCheck, TranslatorAgent, check_translation, check_translation_shape
@@ -33,7 +34,7 @@ from .translator import TranslationCheck, TranslatorAgent, check_translation, ch
 __all__ = [
     "Agent", "AgentInput", "AgentResult", "AgentStatus", "AttemptSummary", "BaseAgent",
     "CallSummary", "CandidateEvaluation", "CandidateVerdict", "CorrectorResponse", "Diagnosis",
-    "DiagnosticView", "FuzzFailureView", "ProverResponse", "ResponseParseError", "TranslationCheck", "TranslatorAgent", "TranslatorResponse",
+    "DiagnosticView", "FuzzFailureView", "ProverAgent", "ProverResponse", "ResponseParseError", "TranslationCheck", "TranslatorAgent", "TranslatorResponse",
     "VacuityCheck", "VacuityStatus", "check_contract_vacuity", "check_translation", "check_translation_shape", "diagnostics_view", "evaluate_candidate",
-    "parse_response", "render_contract", "scrub_paths",
+    "parse_response", "render_contract", "scrub_paths", "suggest_from_diagnostics",
 ]

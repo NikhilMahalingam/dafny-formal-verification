@@ -476,3 +476,24 @@ not too weak, not too strong) plus a syntactic frame check. It is
 evaluator-only and never feeds a prompt. Outside evaluation, a contract
 counts as reviewed only when a human approves its frozen `sha256`.
 
+### Prover
+
+`ProverAgent` adds proof annotations to a program that is believed correct
+but does not verify. It sees the frozen contract, the candidate as
+`candidate.dfy`, Dafny's path-free diagnostics and earlier attempts. It may
+only add, remove or edit loop `invariant` and `decreases` clauses and add
+`assert e;` statements, so check each proposal with the original as the
+executable reference:
+
+```python
+from dafny_agents.agents import AgentInput, ProverAgent, diagnostics_view, evaluate_candidate
+
+agent = ProverAgent(provider)  # diagnostic_hints=True adds category hints (experimental)
+result = agent.propose(AgentInput(None, None, source, frozen,
+                                  diagnostics=diagnostics_view(outcome, source)))
+evaluation = evaluate_candidate(result.response.program, frozen_contract=frozen,
+                                preserve_executable_of=source)
+```
+
+Any change to an executable statement is rejected as `executable_changed`.
+
