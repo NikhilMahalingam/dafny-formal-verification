@@ -1,0 +1,316 @@
+# Benchmark reference
+
+## Set up Python
+
+From the repository root, create a virtual environment with Python 3.12 or later.
+The commands below use Python 3.12, which is also used in CI.
+
+### Windows (PowerShell)
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe scripts/check_environment.py
+.\.venv\Scripts\python.exe -m pytest -m "not llm_live"
+```
+
+### Linux (Bash)
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -e ".[dev]"
+.venv/bin/python scripts/check_environment.py
+.venv/bin/python -m pytest -m "not llm_live"
+```
+
+On Linux, install your distribution's Python virtual environment package if
+`venv` is unavailable. CI installs the package and runs pytest on Windows and
+Linux. The unit tests require no Dafny installation or API key. Dafny
+integration tests skip when the CLI is unavailable.
+
+## Check Dafny
+
+For a consistent local version, download the platform archive from the
+[Dafny 4.11.0 release](https://github.com/dafny-lang/dafny/releases/tag/v4.11.0).
+Follow the [binary installation guide](https://dafny.org/latest/Installation)
+and add the extracted `dafny` directory to `PATH`. The archive includes a
+compatible Z3. Run `dafny --version` in a new terminal to check that it is
+available, then rerun the environment check above.
+
+The script prints the version of the Python interpreter running it and checks
+`dafny --version`. If Dafny is absent, the script reports it and exits
+successfully. If Dafny is present but the version check fails, the script
+reports the error and exits with status 1.
+
+## Verify the benchmarks
+
+With Dafny on `PATH`, run these commands from the repository root:
+
+```sh
+dafny verify benchmarks/max_integer/verified.dfy
+dafny verify benchmarks/array_max/verified.dfy
+dafny verify benchmarks/linear_search/verified.dfy
+```
+
+Dafny checks the specifications for the maximum of two integers, the maximum
+of a nonempty array, and linear search. For the two array benchmarks, it also
+checks that array accesses stay within bounds and that the loops terminate.
+
+### Verify an individual file
+
+Run `dafny verify path/to/program.dfy` with Dafny on `PATH`. For a path
+containing spaces, quote it in the terminal.
+
+With the Python package installed, the same verification is available from
+Python:
+
+```python
+from dafny_agents.verification import verify_file
+
+result = verify_file("benchmarks/max_integer/verified.dfy", timeout=60)
+print(result.exit_code, result.elapsed_seconds)
+print(result.stdout, end="")
+```
+
+`verify_file` accepts a string or path object and can verify files outside the
+benchmark suite. It returns Dafny's exit code and unparsed `stdout` and
+`stderr`. Set `timeout` to a finite, positive number of seconds (default 60).
+A subprocess timeout sets `timed_out` and retains available partial output.
+An unreadable source, invalid timeout, or launch failure sets `error`. In
+these cases, `exit_code` is `None`.
+
+Use `verify_file_structured` when you need a status and diagnostics:
+
+```python
+from dafny_agents.verification import verify_file_structured
+
+outcome = verify_file_structured("benchmarks/max_integer/verified.dfy")
+print(outcome.status, outcome.verified_count, outcome.error_count)
+```
+
+This interface uses Dafny 4.11's `--json-output`. The outcome includes
+`raw` for the original process result, including both output streams.
+Diagnostics retain Dafny's one-based lines and zero-based columns.
+
+| Status | Meaning |
+| --- | --- |
+| `VERIFIED` | Dafny accepted the program against its supplied formal specification. |
+| `VERIFICATION_FAILED` | Dafny reported an unproved obligation. |
+| `SYNTAX_ERROR` | Dafny could not parse the source. |
+| `RESOLUTION_ERROR` | Dafny could not resolve a name or type-check the source. |
+| `TIMEOUT` | The process or Dafny's internal verification time limit expired. |
+| `TOOL_ERROR` | The verifier could not run or reported a tool failure. |
+| `UNKNOWN` | The result was unfamiliar or ambiguous. |
+
+For `TIMEOUT`, `timeout_origin` is `subprocess` when Python stopped the run
+and `dafny` when Dafny reported an internal limit. A proof failure describes
+what Dafny could not prove. Successful Dafny verification establishes
+correctness against the supplied formal specification. See [contract checks](agents.md#preserve-a-reviewed-dafny-specification) for the checks applied to agent proposals.
+
+On Linux, timeout cleanup signals the Dafny process group. On Windows, the
+runner attaches Dafny to a Job Object at launch and falls back to `taskkill`
+when necessary. A process that leaves the group or starts before Windows job
+assignment can escape cleanup. If Windows denies both job and tree
+termination, the runner attempts to stop Dafny itself and reports the cleanup error.
+Process launch and bounded cleanup can add time beyond the configured wait.
+
+### Check the benchmark suite
+
+With Dafny on `PATH` and the Python package installed, run from the repository
+root:
+
+```sh
+python scripts/verify_benchmarks.py
+python scripts/verify_benchmarks.py --benchmark array_max --timeout 30
+python scripts/verify_benchmarks.py --json-output build/verification-results.json
+```
+
+The runner reads the evaluation manifest. The timeout is per variant and
+defaults to 60 seconds. JSON reports contain diagnostics and raw Dafny output.
+Use a new output path for each report.
+
+The command exits with 0 if every result matches its expectation, or 1 if
+there is a mismatch. An expected failure matches only a proof failure.
+Syntax errors, resolution errors, tool errors, timeouts, and unknown results
+always count as mismatches.
+
+### Run the verification tests
+
+With the development dependencies installed, run the unit tests separately
+from the live Dafny tests:
+
+```sh
+python -m pytest -m "not dafny_integration and not llm_live"
+python -m pytest -m "dafny_integration and not llm_live" -rs
+```
+
+The integration tests use temporary files outside the benchmark suite and skip
+when Dafny is not on `PATH`. The structured diagnostics are validated against
+Dafny 4.11.0.
+
+## Compile to Python
+
+With Dafny and Python on `PATH`, call the compiler from the installed package:
+
+```python
+from dafny_agents.fuzzing import compile_file
+
+result = compile_file("benchmarks/array_max/buggy.dfy", "build/python", timeout=60)
+print(result.status, result.output_directory)
+```
+
+The compiler calls `dafny build --target:py --no-verify`. Disabling
+verification lets fuzzing exercise implementations with failed or
+incomplete proofs. A successful build reports that Dafny emitted Python
+files. It provides no proof of correctness and does not run the program.
+
+Each call uses a fresh build directory under the requested output root. On
+success, `output_directory` points to the generated `program-py` directory,
+and `generated_files` lists its files, including the Dafny runtime. Keep the
+directory together if moving the artifacts. The result also includes the exit
+code, elapsed time, raw output, and timeout flag. Parse, type, and backend
+errors produce `COMPILATION_FAILED`. The timeout defaults to 60 seconds.
+
+The Python target supports a subset of Dafny's features and represents arrays
+and sequences with runtime types. See the
+[Dafny Python target guide](https://dafny.org/v4.11.0/DafnyRef/integration-py/IntegrationPython).
+On Windows, Dafny 4.11.0 can print `Can't list` messages during its bytecode
+step if the output path contains spaces. The interface keeps those messages
+and returns the generated sources when the build exits successfully.
+
+## Execute a compiled benchmark
+
+Compile once and reuse the result for each input.
+
+```python
+from dafny_agents.fuzzing import CompilationStatus, compile_file, execute_program
+
+compiled = compile_file("benchmarks/linear_search/verified.dfy", "build/python")
+if compiled.status is CompilationStatus.COMPILED:
+    result = execute_program(compiled, "LinearSearch", ([2, 4, 6], 6), timeout=5)
+    print(result.status, result.returned_value)
+```
+
+`execute_program` accepts a successful compilation result or its generated
+Python directory. The Dafny 4.11 adapter supports the three benchmark
+methods. Integers pass through as Python `int` values, and each list of
+integers is copied into a new Dafny runtime array inside the worker. The
+adapter expects one integer return value.
+
+Each call starts a fresh Python subprocess. Request and response JSON files
+are separate from stdout and stderr. The result includes the exit code,
+elapsed time, captured streams, timeout flag, and error details. Statuses
+distinguish execution, adapter errors, runtime exceptions, tool errors, and
+timeouts. The default timeout is 60 seconds.
+
+Use this interface only with **trusted local benchmark artifacts**. A
+subprocess is not a security sandbox. `EXECUTED` means the method returned a
+value. Correctness and formal verification are separate checks.
+
+## Generate benchmark inputs
+
+```python
+from dataclasses import asdict
+from dafny_agents.fuzzing import generate_inputs
+
+batch = generate_inputs("linear_search", random_count=4, seed=42, max_array_length=5)
+print(batch.edge_cases)
+print(batch.random_cases)
+replayed = generate_inputs(**asdict(batch.config))
+```
+
+Each case is an argument tuple that can be passed to `execute_program`.
+Generate a batch once and reuse it for every variant of the benchmark. The
+generator uses the benchmark ID and settings without consulting variant
+metadata. It only generates inputs.
+
+The defaults are 100 random cases, seed 42, an inclusive integer range of
+`(-100, 100)`, and a maximum array length of 50. Use `random_count=0` for
+edge cases only or `include_edge_cases=False` for random cases only. Edges
+respect the bounds, so widen the range to test large integers. Array maximum
+requires a positive length limit. For linear search, random cases alternate
+hits and misses when the limit is positive. With a one-value range, misses
+use empty arrays. A zero length limit permits only empty searches.
+
+## Fuzz a benchmark implementation
+
+Run this Python example from the repository root with Dafny and Python on
+`PATH`.
+
+```python
+from dafny_agents.fuzzing import fuzz_program
+
+result = fuzz_program(
+    "benchmarks/linear_search/verified.dfy", "linear_search",
+    random_count=12, seed=42, compilation_timeout=30, execution_timeout=5,
+    include_edge_cases=True, stop_on_first_failure=False,
+)
+print(result.status, result.passed_tests, result.planned_tests)
+for failure in result.failures:
+    print(failure.category, failure.arguments, failure.actual, failure.expected)
+```
+
+The runner builds the Python target once with Dafny verification disabled,
+then executes valid cases and checks their outputs against the benchmark oracle.
+`test_inputs` accepts an iterable of argument tuples or lists and replaces
+generation. For example, pass `batch.edge_cases + batch.random_cases` from
+`generate_inputs` to run the same inputs on multiple implementations. The
+result records the generation settings when the runner generates the cases.
+
+Each failure retains its input and any available subprocess diagnostics. A
+run passes only when it evaluates at least one case and every planned case
+passes. The summary counts invalid, skipped, and otherwise unevaluated
+cases separately from incorrect outputs, runtime errors, and timeouts.
+When several categories occur, the overall status reports incorrect output
+first, then runtime error, then timeout, and the counts retain all outcomes.
+Early stopping applies to those three behavioral failures and `unexecuted_tests`
+counts planned cases that never reached the executor, including invalid inputs.
+
+Build and execution artifacts are temporary. Compilation paths in the result
+are diagnostic references after cleanup. Fuzzing only checks the sampled inputs.
+Use trusted local benchmarks because subprocesses run with your account's
+permissions. With Dafny installed, you can run the live fuzzing tests directly.
+
+```sh
+python -m pytest tests/integration/test_fuzzing_integration.py
+```
+
+## Fuzz and evaluate the benchmark suite
+
+Run oracle fuzzing by itself or compare it with formal verification. Both
+commands read the local benchmark manifest. Run them from the repository root
+with the Python package installed and Dafny on `PATH`.
+
+```sh
+python scripts/fuzz_benchmarks.py --benchmark array_max --json-output build/fuzzing.json
+python scripts/evaluate_benchmarks.py --random-count 100 --seed 42 --json-output build/evaluation.json
+python scripts/evaluate_benchmarks.py --replay-inputs build/evaluation.json --json-output build/replay.json
+```
+
+Omit `--benchmark` to run the entire suite. The defaults are 100 random cases
+per benchmark, seed 42, and edge cases enabled. Use `--no-edge-cases` for a
+random-only run. `--compilation-timeout`, `--execution-timeout`, and the
+combined command's `--verification-timeout` default to 60 seconds. Execution
+uses that limit per test case. The commands write a new report when given
+`--json-output`. The `build/` directory is ignored by Git.
+
+Each variant uses the same batch as the other variants of its benchmark. The
+JSON report records exact input batches, generation settings, tool versions,
+source SHA-256 hashes, statuses, timings, and diagnostics. `--replay-inputs`
+loads inputs and settings from either command's report. You can select a subset
+or override timeouts when replaying. Compare the recorded source hashes if
+the repository has changed.
+
+The combined command runs both approaches independently and adds the manifest's
+expectations and ground truth to the report. A benchmark without local fuzzing
+support has a fuzzing status of `NOT_EVALUATED` and can still be verified.
+A verified variant with a fuzzing failure is flagged for manual review. Bug
+detection rates use all selected injected bugs as the denominator and list
+unevaluated variants separately. A run can expose a bug and still be marked
+incomplete if some test cases could not be evaluated. Compilation errors,
+execution errors, and timeouts have separate counts. Fuzzing counts
+oracle-confirmed incorrect outputs as detections. The commands return exit
+code 1 for run errors such as timeouts or missing tools. Proof failures and
+incorrect outputs are measured outcomes. See the
+[benchmark evaluation notes](../evaluation/buggy_benchmarks.md) for results and
+counterexamples.

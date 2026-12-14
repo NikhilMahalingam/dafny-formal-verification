@@ -11,7 +11,7 @@ candidate result. They return whether the result is correct. Invalid input
 types raise `TypeError`, and an empty array for array maximum raises
 `ValueError`. Booleans are excluded from integer inputs and outputs.
 
-## Future agent inputs
+## Agent inputs
 
 Give agents the English requirements, the candidate Dafny implementation,
 reviewed formal specifications, verification diagnostics, and any fuzzing
@@ -24,4 +24,4 @@ outside agent inputs. The manifest records expected verification outcomes and
 ground-truth classifications. The notes record observed proof and behavior
 results, including injected bugs, previously documented counterexamples, and
 removed proof annotations. Keep reference solutions separate from the
-candidate as well. Enforcement will be added with the agent infrastructure.
+candidate as well.

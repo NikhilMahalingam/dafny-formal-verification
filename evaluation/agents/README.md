@@ -1,23 +1,20 @@
 # Agent pipeline evaluation
 
-This directory holds the evaluation harness for the agent pipeline (plan 06.5):
+Use these files to evaluate translation and repair on the benchmark suite.
 
 - `run_suite.py` runs the pipeline over the benchmark suite and scores each run.
 - `review_contracts.py` lets a person approve the benchmark contracts.
-- `reviewed_contracts.json` holds those approvals. It is written only by
-  `review_contracts.py`, after a person has read the contracts. Until then it
-  does not exist.
+- `reviewed_contracts.json` records approvals by contract hash.
 
-Within the agent pipeline, the harness is the only code that reads
-`evaluation/benchmark_manifest.json` and the reference programs. It never opens
-the evaluation notes. Those are used only to score a
-run after it has ended. Every run starts from public inputs alone:
+The harness reads the manifest and reference solutions for evaluation. It
+keeps expected outcomes, reference solutions and holdout inputs out of the
+model requests. Each run starts with these inputs instead.
 
-- the program text (repair) or the requirements and signature (translate)
-- the requirements text
-- the oracle id
+- The candidate program for repair, or a method signature for translation
+- The requirements
+- The oracle ID for the local test runner
 
-Run ids are ordinals (`001`, `002`, ...), so even the request labels carry
+Run IDs are ordinals (`001`, `002`, ...), so even the request labels carry
 nothing from the manifest or from file names.
 `tests/pipeline/test_pipeline_leak_differential.py` checks this. It runs
 `evaluate` twice, changing only private inputs, and requires byte-identical
@@ -26,7 +23,7 @@ requests to the model.
 ## 1. Review the contracts (once, by a person)
 
 ```bash
-export PATH="$PWD/../.tools/dafny-4.11.0/dafny:$PATH"    # freezing needs Dafny
+export PATH="$PWD/../.tools/dafny-4.11.0/dafny:$PATH"    #freezing needs Dafny
 python evaluation/agents/review_contracts.py --reviewer "Your Name"
 ```
 
@@ -72,7 +69,7 @@ table says so on its first line.
 
 | Source | Mode | Scored on |
 | --- | --- | --- |
-| `requirements.md` + `signature.dfy` | `translate` | verified; contract adequacy against the reference (06.2 evaluator); fuzz and holdout pass |
+| `requirements.md` + `signature.dfy` | `translate` | verified; contract adequacy against the reference; fuzz and holdout pass |
 | `incomplete.dfy` | `repair` | verified; executable fingerprint unchanged; attempts and tokens |
 | `buggy.dfy` | `repair` | verified; holdout pass; Corrector diagnosis against the manifest classification |
 | `verified.dfy` | `repair` | control: no model call expected |
@@ -109,7 +106,7 @@ from another:
   frozen contract, and fuzzing found no failure. A `VERIFIED_BUT_WRONG` run is
   not counted here; it shows under statuses.
 - **reviewed**: a person approved that exact contract, matched by sha256.
-- **adequacy** (translate only): the 06.2 evaluator compared the model's
+- **adequacy** (translate only): the contract evaluator compared the model's
   contract with the reference contract. The results are:
   - `adequate`
   - `inadequate (unproven)`: Dafny could not prove one of the implications.
