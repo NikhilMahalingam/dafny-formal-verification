@@ -2,7 +2,8 @@
 
 A model that fails on its first answer might succeed just by trying again.
 This prototype compares retries **with and without feedback**, separately for
-each model. It uses three small [Dafny problems](benchmarks/README.md).
+each model. Start with the three [local problems](benchmarks/README.md) or
+[prepare DafnyBench](benchmarks/README.md#dafnybench) for a larger repair experiment.
 
 ## Run without an API key
 
@@ -26,6 +27,23 @@ Dafny needs another invariant. Both failures intentionally exit with code 1.
 
 Use `python -m pytest -q` to test the prototype. The tests use scripted model
 answers. The integration tests skip if Dafny is missing.
+
+## Scale up with DafnyBench
+
+The optional importer checks pairs from the [DafnyBench dataset](https://github.com/sun-wendy/DafnyBench).
+It keeps methods whose original proof passes and whose stripped version
+fails verification with the same executable code. These tasks require
+proof edits only. Six methods also support injected implementation bugs.
+
+```sh
+python prepare_dafnybench.py --download --execute
+python main.py check Clover_cal_sum --dafnybench --variant incomplete --execute
+python main.py check Clover_cal_sum --dafnybench --variant buggy --execute
+```
+
+Preparation with `--execute` runs the six curated methods and their variants
+without a sandbox. Omit it to prepare proofs only. See the [selection rules
+and observed results](benchmarks/README.md#dafnybench).
 
 ## Try a model
 
@@ -81,6 +99,21 @@ uses identical edge cases and random inputs (`--cases 10 --seed 42` by
 default, seed incremented per repetition). The seed controls test inputs,
 not model sampling.
 
+### Compare proof repair and bug repair
+
+Use separate output files. The first run caps the pilot at six proof tasks.
+The second tests the same six methods with injected bugs. At two attempts,
+each command uses at most 36 requests across the two models.
+
+```sh
+python evaluate.py --dafnybench --task incomplete --limit 6 --attempts 2 --models openai deepseek --output build/proofs.jsonl
+python evaluate.py --dafnybench --task buggy --execute --attempts 2 --models openai deepseek --output build/bugs.jsonl
+```
+
+Use `--execute` on both runs to hold test feedback constant. Omit both
+`--limit` and `--execute` for the full proof subset. The imported tasks
+support repair only. Each result includes the upstream test ID.
+
 ### Read the output
 
 `first`, `independent` and `guided` count successes on completed pairs.
@@ -95,8 +128,7 @@ feedback and outcomes. Use a new output path for each run. Keep the profile
 file and Git revision with your report.
 
 The experiment controls for the number of attempts, not tokens or cost.
-A deterministic endpoint may repeat the same answer. Three problems are
-enough to inspect individual repairs but too few to rank models generally.
+A deterministic endpoint may repeat the same answer. The curated tasks and filtered proof subset cannot establish a general model ranking.
 
 The [original framework](https://github.com/NikhilMahalingam/dafny-formal-verification/tree/archive/full-framework)
 is preserved separately.

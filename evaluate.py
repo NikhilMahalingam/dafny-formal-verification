@@ -8,9 +8,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from main import options, check_environment
-from dafny_agents.fuzzing.fuzzer import BENCHMARKS
 from dafny_agents.llm import generate, load_profiles
-from dafny_agents.pipeline import Problem, propose, run
+from dafny_agents.pipeline import load_suite, propose, run
 
 
 def compare(problem, ask, limit, *, guided_first=False, **settings):
@@ -44,7 +43,8 @@ def summary(rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--models", nargs="+", required=True)
-    parser.add_argument("--benchmark", choices=BENCHMARKS)
+    parser.add_argument("--benchmark")
+    parser.add_argument("--limit", type=int, help="maximum number of problems per model")
     parser.add_argument("--task", choices=["translate", "buggy", "incomplete"], default="translate")
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--output", type=Path, required=True, help="new JSONL report path")
@@ -52,16 +52,14 @@ def main():
     args = parser.parse_args()
     if args.repeats < 1 or args.cases < 0:
         parser.error("Use positive repeats and nonnegative cases")
-    names = [args.benchmark] if args.benchmark else list(BENCHMARKS)
-    if args.task == "incomplete":
-        names = [n for n in names if n != "max_integer"]
-        if not names:
-            parser.error("max_integer has no incomplete proof variant")
+    if args.limit is not None and args.limit < 1:
+        parser.error("Use a positive limit")
     check_environment(parser)
     load_dotenv()
     try:
         profiles = load_profiles(args.profiles, args.models)
-        problems = [Problem.load(n, args.task) for n in names]
+        problems = load_suite(args.dafnybench, args.task, args.benchmark, execute=args.execute)
+        problems = problems[:args.limit]
         args.output.parent.mkdir(parents=True, exist_ok=True)
         stream = args.output.open("x", encoding="utf-8")
     except (ValueError, OSError) as exc:
@@ -77,7 +75,8 @@ def main():
                     settings = dict(execute=args.execute, count=args.cases, seed=args.seed + repeat)
                     row = compare(problem, lambda prompt: generate(profile, prompt), args.attempts,
                                   guided_first=bool((index + repeat) % 2), **settings)
-                    row.update(profile=name, model=profile["model"], task=args.task, benchmark=problem.name,
+                    row.update(suite="dafnybench" if args.dafnybench else "local", test_id=problem.test_id,
+                               profile=name, model=profile["model"], task=args.task, benchmark=problem.name,
                                repeat=repeat + 1, limit=args.attempts, settings=settings)
                     print(json.dumps(row), file=stream, flush=True)
                     results[name].append(row)

@@ -8,6 +8,12 @@ from pathlib import Path
 
 
 _SIGNATURES = {
+    "Sum": (int,),
+    "SquareRoot": (int,),
+    "minArray": (list,),
+    "maxArray": (list,),
+    "BinarySearch": (list, int),
+    "Find": (list, int),
     "MaxInteger": (int, int),
     "ArrayMax": (list,),
     "LinearSearch": (list, int),

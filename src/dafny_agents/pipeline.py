@@ -1,11 +1,12 @@
 """Generate one method at a time under a fixed benchmark contract."""
 
+import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .fuzzing.fuzzer import BENCHMARKS, fuzz
+from .fuzzing.fuzzer import BENCHMARKS, DAFNYBENCH_ORACLES, fuzz
 from .llm import ModelError
 from .safeguards import check_integrity, executable_fingerprint, validate_body
 from .verification import VerificationStatus, verify_with_method_log
@@ -17,6 +18,12 @@ class Problem:
     requirements: str
     contract: str
     initial: str = ""
+    proof_only: bool = False
+    test_id: str | None = None
+
+    @property
+    def method(self):
+        return re.match(r"method\s+([A-Za-z]\w*)", self.contract)[1]
 
     @classmethod
     def load(cls, name: str, variant: str = "translate"):
@@ -27,6 +34,41 @@ class Problem:
         if source and not source.startswith(contract + "\n{"):
             raise ValueError("Repair input does not match the benchmark contract")
         return cls(name, requirements, contract, source)
+
+
+def load_suite(path: Path | None, variant: str, name=None, *, execute=False):
+    """Read a prepared subset without passing solutions or witnesses to the model."""
+    if path is None:
+        if name and name not in BENCHMARKS:
+            raise ValueError("Unknown benchmark. For imported cases use --dafnybench")
+        names = [name] if name else list(BENCHMARKS)
+        if variant == "incomplete":
+            names = [n for n in names if n != "max_integer"]
+            if not names:
+                raise ValueError("max_integer has no incomplete proof variant")
+        return [Problem.load(n, variant) for n in names]
+
+    if variant == "translate":
+        raise ValueError("DafnyBench supports repair. Choose --task incomplete or --task buggy.")
+    problems = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        row = json.loads(line)
+        if (name and name != row["name"]) or variant not in row:
+            continue
+        if execute and row["name"] not in DAFNYBENCH_ORACLES:
+            continue
+        problem = Problem(
+            name=row["name"], requirements="Satisfy the given contract.",
+            contract=row["contract"], initial=row[variant], test_id=row["test_id"],
+            proof_only=variant == "incomplete",
+        )
+        if not problem.initial.startswith(problem.contract):
+            raise ValueError(f"Header mismatch in {problem.name}")
+        validate_body(problem.initial[len(problem.contract):])
+        problems.append(problem)
+    if not problems:
+        raise ValueError("No matching DafnyBench cases. Check the variant, name and execution support.")
+    return problems
 
 
 @dataclass
@@ -62,9 +104,11 @@ Use loop invariants sufficient for Dafny to verify the postconditions.
 
 Fixed header:
 {problem.contract}"""
+    if problem.proof_only:
+        text += f"\n\nOriginal method to annotate:\n{problem.initial}"
     if previous:
         text += f"\n\nPrevious attempt:\n{previous.source}\n\nFeedback:\n{previous.feedback}"
-    elif problem.initial:
+    elif problem.initial and not problem.proof_only:
         text += f"\n\nMethod to repair:\n{problem.initial}"
     return text
 
@@ -79,9 +123,10 @@ def assemble(contract: str, reply: str) -> str:
 
 
 def check(problem: Problem, source: str, role: str, *, execute: bool, count: int, seed: int) -> Attempt:
-    integrity = check_integrity(source)
-    if not integrity.ok:
-        return Attempt(role, source, "rejected", "; ".join(integrity.violations[:3]))
+    try:
+        check_integrity(source)
+    except ValueError as exc:
+        return Attempt(role, source, "rejected", str(exc))
     with TemporaryDirectory() as directory:
         path = Path(directory) / "candidate.dfy"
         path.write_text(source, encoding="utf-8")
@@ -92,7 +137,7 @@ def check(problem: Problem, source: str, role: str, *, execute: bool, count: int
         if status == VerificationStatus.VERIFIED:
             if run.methods is None:
                 return Attempt(role, source, "tool_error", "Missing Dafny method log")
-            if not run.method_verified(BENCHMARKS[problem.name][0]):
+            if not run.method_verified(problem.method):
                 return Attempt(role, source, "rejected", "No proof of the target method.")
         diagnostics = "\n".join(f"Line {d.line}: {d.message}" for d in run.outcome.diagnostics[:4])
         if status in {VerificationStatus.SYNTAX_ERROR, VerificationStatus.RESOLUTION_ERROR}:
@@ -111,8 +156,11 @@ def check(problem: Problem, source: str, role: str, *, execute: bool, count: int
 
 def propose(problem: Problem, ask, previous: Attempt | None = None, **settings) -> Attempt:
     role = "repair" if problem.initial else "translator"
-    if previous:
-        role = "prover" if previous.status == "unproved" and previous.role != "prover" else "corrector"
+    if problem.proof_only:
+        role = "prover"
+    elif previous:
+        try_proof = previous.status == "unproved" and previous.role != "prover"
+        role = "prover" if try_proof else "corrector"
     try:
         reply = ask(prompt(problem, role, previous))
     except ModelError as exc:
@@ -121,8 +169,10 @@ def propose(problem: Problem, ask, previous: Attempt | None = None, **settings) 
         source = assemble(problem.contract, reply)
     except ValueError as exc:
         return Attempt(role, reply[:4000], "rejected", str(exc))
-    if role == "prover" and executable_fingerprint(source) != executable_fingerprint(previous.source):
-        return Attempt(role, previous.source, "rejected", "The proposed proof changed executable code.")
+    if role == "prover":
+        baseline = problem.initial if problem.proof_only else previous.source
+        if executable_fingerprint(source) != executable_fingerprint(baseline):
+            return Attempt(role, baseline, "rejected", "The proposed proof changed executable code.")
     return check(problem, source, role, **settings)
 
 

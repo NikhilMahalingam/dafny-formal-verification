@@ -6,12 +6,13 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from dafny_agents.fuzzing.fuzzer import BENCHMARKS
 from dafny_agents.llm import generate, load_profiles
-from dafny_agents.pipeline import Problem, check, run
+from dafny_agents.pipeline import check, load_suite, run
 
 
 def options(parser):
+    parser.add_argument("--dafnybench", nargs="?", type=Path, const=Path("build/dafnybench.jsonl"),
+                        help="use prepared DafnyBench cases, optionally specifying the JSONL path")
     parser.add_argument("--profiles", type=Path, default=Path("models.json"))
     parser.add_argument("--attempts", type=int, choices=range(1, 11), default=3)
     parser.add_argument("--execute", action="store_true",
@@ -28,7 +29,7 @@ def check_environment(parser):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["check", "translate", "repair"])
-    parser.add_argument("benchmark", choices=BENCHMARKS)
+    parser.add_argument("benchmark")
     parser.add_argument("--variant", choices=["verified", "buggy", "incomplete"])
     parser.add_argument("--model", help="profile name in models.json")
     options(parser)
@@ -41,7 +42,7 @@ def main():
     variant = {"check": "verified", "translate": "translate", "repair": "buggy"}[args.action]
     settings = dict(execute=args.execute, count=args.cases, seed=args.seed)
     try:
-        problem = Problem.load(args.benchmark, args.variant or variant)
+        problem, = load_suite(args.dafnybench, args.variant or variant, args.benchmark, execute=args.execute)
         if args.action == "check":
             attempts = [check(problem, problem.initial, "input", **settings)]
         else:

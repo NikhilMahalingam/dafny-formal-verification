@@ -28,8 +28,9 @@ class ProcessResult:
     error: str | None = None
 
 
-def _decode_output(data: bytes | None) -> str:
-    return (data or b"").decode("utf-8", errors="surrogateescape")
+def _read_output(stream) -> str:
+    stream.seek(0)
+    return stream.read().decode("utf-8", errors="surrogateescape")
 
 
 _CLEANUP_TIMEOUT = 3
@@ -53,33 +54,26 @@ def _stop_process_tree(
         try:
             job.terminate()
         except OSError:
-            job = None  #Try taskkill if native termination fails.
+            job = None  #Fall back to taskkill.
 
     try:
-        if job is None and os.name == "nt":
-            if process.poll() is None:
-                windows_root = os.environ.get("SystemRoot")
-                taskkill = (
-                    str(Path(windows_root) / "System32/taskkill.exe")
-                    if windows_root else "taskkill.exe"
-                )
-                cleanup = subprocess.run(
-                    [taskkill, "/PID", str(process.pid), "/T", "/F"],
-                    stdin=subprocess.DEVNULL,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    timeout=_CLEANUP_TIMEOUT,
-                )
-                if cleanup.returncode:
-                    error = f"Could not stop the {tool_name} process tree (taskkill exit {cleanup.returncode})."
-            else:
-                error = f"{tool_name} exited before Windows could stop its child processes."
-        elif job is None:
+        if job is None and os.name == "posix":
             os.killpg(process.pid, signal.SIGKILL)
+        elif job is None:
+            if process.poll() is None:
+                taskkill = Path(os.environ["SystemRoot"]) / "System32" / "taskkill.exe"
+                result = subprocess.run(
+                    [str(taskkill), "/PID", str(process.pid), "/T", "/F"],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=_CLEANUP_TIMEOUT,
+                )
+                if result.returncode:
+                    error = f"Could not stop {tool_name} children (taskkill exit {result.returncode})."
+            else:
+                error = f"{tool_name} exited before its children could be stopped."
     except ProcessLookupError:
-        pass  #The process group has already exited.
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        error = f"Could not stop the {tool_name} process tree: {exc}"
+        pass  #The process group already exited.
+    except (KeyError, OSError, subprocess.TimeoutExpired) as exc:
+        error = f"Could not stop {tool_name} children: {exc}"
 
     try:
         if process.poll() is None:
@@ -93,94 +87,62 @@ def _stop_process_tree(
 def check_timeout(timeout: float) -> None:
     """Reject invalid subprocess timeout arguments."""
     try:
-        valid_timeout = (
-            not isinstance(timeout, bool)
-            and isinstance(timeout, (int, float))
-            and isfinite(timeout)
-            and timeout > 0
-        )
+        if type(timeout) in (int, float) and isfinite(timeout) and timeout > 0:
+            return
     except OverflowError:
-        valid_timeout = False
-    if not valid_timeout:
-        raise ValueError("The timeout must be a finite, positive number of seconds.")
+        pass
+    raise ValueError("The timeout must be a finite, positive number of seconds.")
 
 
 def check_dafny_source(path: str | os.PathLike[str], timeout: float) -> Path:
-    """Resolve a readable source path and reject invalid timeout arguments."""
     check_timeout(timeout)
     try:
         source = Path(path).absolute()
-        is_file = source.is_file()
+        if not source.is_file():
+            raise FileNotFoundError(source)
+        with source.open("rb"):
+            return source
     except (OSError, TypeError, ValueError) as exc:
         raise ValueError(f"Could not read Dafny source file: {exc}") from exc
-    if not is_file:
-        raise ValueError(f"Dafny source file is missing or is not a regular file: {source}")
+
+
+def _wait(process, timeout, tool_name):
+    job = None
     try:
-        with source.open("rb"):
-            pass
-    except OSError as exc:
-        raise ValueError(f"Could not read Dafny source file: {exc}") from exc
-    return source
+        if os.name == "nt":
+            job = _attach_windows_job(process.pid)
+        return process.wait(timeout=timeout), False, None
+    except subprocess.TimeoutExpired:
+        return None, True, _stop_process_tree(process, job, tool_name)
+    except BaseException:
+        _stop_process_tree(process, job, tool_name)
+        raise
+    finally:
+        if job is not None:
+            job.close()
 
 
 def run_process(
     command: list[str], *, timeout: float, tool_name: str, cwd: Path | None = None
 ) -> ProcessResult:
-    """Capture unparsed output and stop the process tree on timeout."""
     started = perf_counter()
     try:
-        #Files retain partial output without waiting for every child to close a pipe.
+        #Files preserve partial output even if a child process still holds the stream open.
         with TemporaryFile() as stdout, TemporaryFile() as stderr:
-            try:
-                process = subprocess.Popen(
-                    command, stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr,
-                    cwd=cwd, start_new_session=os.name == "posix",
-                )
-            except FileNotFoundError:
-                return ProcessResult(
-                    None, perf_counter() - started,
-                    error=f"{tool_name} executable not found"
-                    + (f": {command[0]}" if os.path.isabs(command[0]) else " on PATH."),
-                )
-            exit_code = None
-            timed_out = False
-            error = None
-            job = None
-            try:
-                if os.name == "nt":
-                    job = _attach_windows_job(process.pid)
-                exit_code = process.wait(timeout=timeout)
-            except subprocess.TimeoutExpired:
-                timed_out = True
-                error = _stop_process_tree(process, job, tool_name)
-            except (OSError, OverflowError, ValueError) as exc:
-                cleanup_error = _stop_process_tree(process, job, tool_name)
-                error = f"Could not wait for {tool_name}: {exc}"
-                if cleanup_error:
-                    error += f" {cleanup_error}"
-            except BaseException:
-                _stop_process_tree(process, job, tool_name)
-                raise
-            finally:
-                if job is not None:
-                    job.close()
-
-            stdout.seek(0)
-            stderr.seek(0)
-            return ProcessResult(
-                exit_code=exit_code,
-                elapsed_seconds=perf_counter() - started,
-                stdout=_decode_output(stdout.read()),
-                stderr=_decode_output(stderr.read()),
-                timed_out=timed_out,
-                error=error,
+            process = subprocess.Popen(
+                command, stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr,
+                cwd=cwd, start_new_session=os.name == "posix",
             )
-    except OSError as exc:
-        return ProcessResult(
-            exit_code=None,
-            elapsed_seconds=perf_counter() - started,
-            error=f"Could not run {tool_name}: {exc}",
-        )
+            code, timed_out, error = _wait(process, timeout, tool_name)
+            return ProcessResult(
+                code, perf_counter() - started, _read_output(stdout), _read_output(stderr),
+                timed_out=timed_out, error=error,
+            )
+    except FileNotFoundError:
+        error = f"{tool_name} executable not found on PATH."
+    except (OSError, OverflowError, ValueError) as exc:
+        error = f"Could not run {tool_name}: {exc}"
+    return ProcessResult(None, perf_counter() - started, error=error)
 
 
 def run_dafny(arguments: list[str], *, timeout: float) -> ProcessResult:
