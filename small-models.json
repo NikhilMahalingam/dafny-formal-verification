@@ -1,0 +1,34 @@
+{
+  "coder15": {
+    "url": "http://localhost:11434/v1/chat/completions",
+    "model": "qwen2.5-coder:1.5b",
+    "options": {
+      "max_tokens": 2048,
+      "temperature": 0.4
+    }
+  },
+  "coder3": {
+    "url": "http://localhost:11434/v1/chat/completions",
+    "model": "qwen2.5-coder:3b",
+    "options": {
+      "max_tokens": 2048,
+      "temperature": 0.4
+    }
+  },
+  "coder7": {
+    "url": "http://localhost:11434/v1/chat/completions",
+    "model": "qwen2.5-coder:7b",
+    "options": {
+      "max_tokens": 2048,
+      "temperature": 0.4
+    }
+  },
+  "llama3": {
+    "url": "http://localhost:11434/v1/chat/completions",
+    "model": "llama3.2:3b",
+    "options": {
+      "max_tokens": 2048,
+      "temperature": 0.4
+    }
+  }
+}

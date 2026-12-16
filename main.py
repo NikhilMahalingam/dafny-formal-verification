@@ -1,6 +1,7 @@
 """Run one local benchmark or ask a model for a solution."""
 
 import argparse
+import os
 import shutil
 from pathlib import Path
 
@@ -22,8 +23,14 @@ def options(parser):
 
 
 def check_environment(parser):
-    if not shutil.which("dafny"):
-        parser.error("Install Dafny 4.11.0 and put dafny on PATH before running the prototype.")
+    if shutil.which("dafny"):
+        return
+
+    local = Path(__file__).resolve().parent / "build" / "dafny411" / "dafny"
+    if not shutil.which("dafny", path=str(local)):
+        parser.error("Install Dafny 4.11.0 on PATH or extract it to build/dafny411/dafny.")
+    #Only this command and its child processes need the local installation.
+    os.environ["PATH"] = str(local) + os.pathsep + os.environ.get("PATH", "")
 
 
 def main():

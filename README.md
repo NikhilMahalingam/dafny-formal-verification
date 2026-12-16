@@ -8,13 +8,13 @@ each model. Start with the three [local problems](benchmarks/README.md) or
 ## Run without an API key
 
 Use Python 3.12+ and [Dafny 4.11.0](https://github.com/dafny-lang/dafny/releases/tag/v4.11.0).
-Add the folder containing `dafny` to PATH. From the repository root in PowerShell, run
+The CLI checks PATH first, then `build/dafny411/dafny/` inside the project.
+From the repository root in PowerShell, run
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
-dafny --version
 python main.py check array_max --execute
 python main.py check array_max --variant buggy --execute
 python main.py check array_max --variant incomplete --execute
@@ -26,7 +26,7 @@ so `[-100, 100]` returns -100. The incomplete version passes those inputs but
 Dafny needs another invariant. Both failures intentionally exit with code 1.
 
 Use `python -m pytest -q` to test the prototype. The tests use scripted model
-answers. The integration tests skip if Dafny is missing.
+answers. The integration tests skip if Dafny is missing from PATH.
 
 ## Scale up with DafnyBench
 
@@ -46,6 +46,16 @@ without a sandbox. Omit it to prepare proofs only. See the [selection rules
 and observed results](benchmarks/README.md#dafnybench).
 
 ## Try a model
+
+For local experiments, [small-models.json](small-models.json) defines
+`coder15`, `coder3`, `coder7` and `llama3`. With Ollama running, try
+
+```powershell
+ollama pull qwen2.5-coder:3b
+python main.py translate max_integer --profiles small-models.json --model coder3
+```
+
+The same `--profiles small-models.json` option works with `evaluate.py`.
 
 [models.json](models.json) contains example profiles for OpenAI Responses,
 Anthropic Messages and Chat Completions endpoints (DeepSeek, Gemini and local
